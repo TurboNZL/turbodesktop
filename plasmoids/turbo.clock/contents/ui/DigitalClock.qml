@@ -27,16 +27,16 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     // Turbo's joined pill: both parts solid (it is one button), white text, joins round off under the pointer.
-    readonly property color pillColor: Qt.darker(Kirigami.Theme.highlightColor, pressed ? 0.9 : containsMouse || root.expanded ? 1.12 : 1.4)
+    readonly property color pillColor: Qt.darker(Kirigami.Theme.highlightColor, pressed || root.expanded ? 1.0 : containsMouse ? 1.12 : 1.4)
     readonly property real pillHeight: Math.min(height - 6, Kirigami.Units.gridUnit * 2.2)
 
     Row {
         id: turboRow
         anchors.centerIn: parent
         spacing: 2
-        scale: main.pressed ? 0.93 : 1
+        scale: main.pressed ? 0.96 : 1
         // down at once, so even a quick click shows; eased on release
-        Behavior on scale { NumberAnimation { duration: main.pressed ? 0 : Kirigami.Units.shortDuration * 2; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
 
         Segment {
             first: true

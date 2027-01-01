@@ -7,12 +7,13 @@ Rectangle {
     property bool last: false
     property bool hovered: false
     property bool pressed: false
+    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     // held down, every corner squares up together
     property real outer: pressed ? 7 : height / 2
-    Behavior on outer { NumberAnimation { duration: pressed ? 0 : Kirigami.Units.shortDuration * 2; easing.type: Easing.OutCubic } }
+    Behavior on outer { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     // one radius per join, read by both neighbours, so touching corners always meet
     property real join: pressed ? 7 : hovered ? height / 2 : 5
-    Behavior on join { NumberAnimation { duration: pressed ? 0 : Kirigami.Units.shortDuration * 1.5; easing.type: Easing.OutCubic } }
+    Behavior on join { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     topLeftRadius: first ? outer : join
     bottomLeftRadius: first ? outer : join
     topRightRadius: last ? outer : join

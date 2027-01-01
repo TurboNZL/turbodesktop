@@ -62,14 +62,12 @@ def tabbutton(s):
         function held(i) { const t = bar?.itemAt(i); return !!t && t.down }
         // held down, the tab squares up, and so does the neighbour's side of each join
         property real outer: control.down ? 7 : height / 2
-        Behavior on outer { NumberAnimation { duration: control.down ? 0 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-        scale: control.down ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: control.down ? 0 : Kirigami.Units.longDuration; easing.type: Easing.OutBack } }
+        Behavior on outer { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         // like the clock: small matching corners at rest, rounding only under the pointer; the current tab is shown by fill
         property real before: at > 0 && (control.down || held(at - 1)) ? 7 : at > 0 && (control.hovered || lit(at - 1)) ? height / 2 : 5
         property real after: at < count - 1 && (control.down || held(at + 1)) ? 7 : at < count - 1 && (control.hovered || lit(at + 1)) ? height / 2 : 5
-        Behavior on before { NumberAnimation { duration: control.down || held(at - 1) ? 0 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-        Behavior on after { NumberAnimation { duration: control.down || held(at + 1) ? 0 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        Behavior on before { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+        Behavior on after { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         x: at > 0 ? 1 : 0
         width: control.width - x - (at < count - 1 ? 1 : 0)
         y: control.topInset
@@ -79,8 +77,7 @@ def tabbutton(s):
         topRightRadius: at >= count - 1 ? outer : after
         bottomRightRadius: topRightRadius
         // dark tabs deepen the accent; light ones tint it, so their dark text still reads
-        color: control.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.65)
-             : control.checked ? (Kirigami.Theme.textColor.hslLightness < 0.5 ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.darker(Kirigami.Theme.highlightColor, 1.35))
+        color: control.checked ? (Kirigami.Theme.textColor.hslLightness < 0.5 ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.darker(Kirigami.Theme.highlightColor, 1.35))
              : Qt.alpha(Kirigami.Theme.highlightColor, control.hovered ? 0.3 : 0.15)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
     }""" + s[b:]
