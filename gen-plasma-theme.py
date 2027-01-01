@@ -48,6 +48,25 @@ save("widgets/lineedit", "".join(frame(n, 16, "ButtonBackground", 1, i * 60, s) 
 save("widgets/panel-background", frame("", 22, "Background", 0.94) + frame("mask", 22, "Background", 1, 80) + margins("", 4))
 save("widgets/tasks", "".join(frame(n, 14, c, o, i * 60) + margins(n, 5) for i, (n, c, o) in enumerate([
     ("normal", "Text", 0.07), ("hover", "Highlight", 0.28), ("focus", "Highlight", 0.48), ("minimized", "Text", 0.03), ("attention", "NeutralText", 0.5)])))
+# Material 3 Expressive slider (thick track, thin bar handle), switch and scrollbar for Plasma's popups
+def shape(name, w, h, cls, opacity=1.0, i=0):
+    r = min(w, h) / 2
+    return (f'<g id="{name}" transform="translate({200 + i * 40},700)"><rect class="ColorScheme-{cls}" fill="currentColor" '
+            f'fill-opacity="{opacity}" width="{w}" height="{h}" rx="{r}"/></g>')
+def hint(name, w, h):
+    return f'<rect id="{name}" x="-60" y="0" width="{w}" height="{h}" fill="none"/>'
+save("widgets/slider", frame("groove", 6, "Text", 0.14) + frame("groove-highlight", 6, "Highlight", 1, 60)
+     + "".join(shape(f"{d}-slider-{k}", *((5, 26) if d == "horizontal" else (26, 5)), "Highlight", o, i)
+               for i, (d, k, o) in enumerate((d, k, o) for d in ("horizontal", "vertical")
+                                             for k, o in (("handle", 1), ("hover", 0), ("focus", 0), ("shadow", 0))))
+     + hint("hint-handle-size", 5, 26))
+save("widgets/switch", frame("inactive", 11, "Text", 0.22) + frame("active", 11, "Highlight", 1, 60)
+     + "".join(shape(n, 22, 22, "Text", o, i) for i, (n, o) in enumerate(
+         [("handle", 1), ("handle-hover", 1), ("handle-focus", 1), ("handle-pressed", 1), ("handle-shadow", 0)]))
+     + hint("hint-bar-size", 42, 22))
+save("widgets/scrollbar", frame("slider", 4, "Highlight", 0.75) + frame("mouseover-slider", 4, "Highlight", 1, 40)
+     + frame("background-vertical", 4, "Text", 0.06, 80) + frame("background-horizontal", 4, "Text", 0.06, 120)
+     + hint("hint-scrollbar-size", 8, 8))
 json.dump({"KPlugin": {"Id": "turbo-expressive", "Name": "Turbo Expressive", "Version": "0.1",
                        "License": "PolyForm-Noncommercial-1.0.0"}, "X-Plasma-API-Minimum-Version": "6.0"},
           open(os.path.join(OUT, "metadata.json"), "w"), indent=4)

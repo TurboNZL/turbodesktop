@@ -90,6 +90,8 @@ PlasmaExtras.PlasmoidHeading {
         }
 
         PC3.TabButton {
+            font.styleName: ""
+            font.weight: Font.DemiBold
             id: applicationsTab
             focus: true
             width: tabBar.tabWidth
@@ -107,6 +109,8 @@ PlasmaExtras.PlasmoidHeading {
             }
         }
         PC3.TabButton {
+            font.styleName: ""
+            font.weight: Font.DemiBold
             id: placesTab
             width: tabBar.tabWidth
             anchors.top: tabBarListView.contentItem.top

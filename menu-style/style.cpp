@@ -10,7 +10,7 @@ namespace {
 constexpr int pad = 6, outerR = 18, endR = 12, midR = 5, itemH = 30, gap = 2;
 // Motion is paint-only, so clicks and keys work from the first frame.
 // These are at the default of System Settings' animation slider, which scales them (all the way = instant).
-constexpr double openMs = 200, staggerMs = 8, maxStaggerMs = 64, itemMs = 150, hoverMs = 110;
+constexpr double openMs = 190, hoverMs = 110;
 double speed() {
     static QElapsedTimer age;
     static double factor = 1;
@@ -63,11 +63,14 @@ QColor blend(const QColor &a, const QColor &b, double t) {
 QFont menuFont(QFont f) {
     static const bool roboto = QFontDatabase::families().contains(QStringLiteral("Roboto"));
     if (roboto) f.setFamily(QStringLiteral("Roboto"));
+    f.setStyleName(QString()); // KDE's font carries "Regular" here, which silently overrides the weight
     f.setWeight(QFont::Medium);
     return f;
 }
 
-// Lives as a child of each menu: the clock for its unfold, and how far each row is into its hover shape.
+// Lives as a child of each menu: its opening animation, and how far each row is into its hover shape.
+// Opening draws one picture of the finished menu growing and fading in, so nothing is half-built and text never wobbles.
+// It is paint only: clicks and keys work from the first frame.
 class Motion : public QObject {
 public:
     explicit Motion(QMenu *m) : QObject(m), menu(m) {
@@ -76,18 +79,39 @@ public:
         timer.setInterval(3); // fast enough for a 320 Hz screen
         connect(&timer, &QTimer::timeout, this, [this] {
             menu->update();
-            if (!menu->isVisible() || (sinceOpen.elapsed() > (openMs + maxStaggerMs + itemMs) * speed() && sinceHover.elapsed() > (hoverMs + 20) * speed())) timer.stop();
+            if (!menu->isVisible() || (sinceOpen.elapsed() > openMs * speed() && sinceHover.elapsed() > (hoverMs + 20) * speed())) {
+                picture = QPixmap();
+                timer.stop();
+            }
         });
         m->installEventFilter(this);
         sinceOpen.start();
         sinceHover.start();
     }
     bool eventFilter(QObject *, QEvent *e) override {
-        if (e->type() == QEvent::Show) { sinceOpen.restart(); rows.clear(); timer.start(); }
+        if (e->type() == QEvent::Show) {
+            rows.clear();
+            picture = QPixmap();
+            capturing = true;
+            picture = menu->grab();
+            capturing = false;
+            sinceOpen.restart();
+            timer.start();
+        } else if (e->type() == QEvent::Paint && !capturing && !picture.isNull() && sinceOpen.elapsed() < openMs * speed()) {
+            const double t = sinceOpen.elapsed() / (openMs * speed()), k = easeOut(t);
+            // menus opened upwards (a bottom panel) grow from their bottom edge
+            const double from = QCursor::pos().y() > menu->geometry().center().y() ? menu->height() : 0;
+            QPainter p(menu);
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.setOpacity(easeOut(t * 1.4));
+            p.translate(menu->width() / 2.0, from);
+            p.scale(0.9 + 0.1 * k, 0.7 + 0.3 * k);
+            p.translate(-menu->width() / 2.0, -from);
+            p.drawPixmap(0, 0, picture);
+            return true;
+        }
         return false;
     }
-    double open() const { return sinceOpen.elapsed() / (openMs * speed()); }
-    double item(int index) const { return (sinceOpen.elapsed() / speed() - std::min(index * staggerMs, maxStaggerMs)) / itemMs; }
     double hover(const QAction *a, bool hot) {
         Row &r = rows[a];
         const qint64 now = sinceOpen.elapsed();
@@ -102,19 +126,22 @@ private:
     QMenu *menu;
     QTimer timer;
     QElapsedTimer sinceOpen, sinceHover;
+    QPixmap picture;
+    bool capturing = false;
     QHash<const QAction *, Row> rows;
 };
 Motion *motionOf(const QWidget *w) {
     return w ? static_cast<Motion *>(w->findChild<QObject *>(QStringLiteral("turbo-motion"), Qt::FindDirectChildrenOnly)) : nullptr;
 }
-// The part of the menu revealed so far. Nothing is scaled: scaled text wobbles and looks like dropped frames.
-// Menus opened upwards (a bottom panel) grow from their bottom edge.
-QRectF revealed(const QWidget *w, const QRectF &full) {
-    const Motion *m = motionOf(w);
-    if (!m || m->open() >= 1) return full;
-    const double h = full.height() * (0.55 + 0.45 * easeOut(m->open()));
-    const bool up = QCursor::pos().y() > w->geometry().center().y();
-    return QRectF(full.left(), up ? full.bottom() - h : full.top(), full.width(), h);
+// The row touching this one above (-1) or below (+1): none across a separator or a heading.
+const QAction *touching(const QMenu *menu, const QAction *a, int step) {
+    if (!menu || !a) return nullptr;
+    const QList<QAction *> all = menu->actions();
+    for (int i = all.indexOf(const_cast<QAction *>(a)) + step; i >= 0 && i < all.size(); i += step) {
+        if (!all[i]->isVisible()) continue;
+        return all[i]->isSeparator() ? nullptr : all[i];
+    }
+    return nullptr;
 }
 }
 
@@ -193,12 +220,18 @@ public:
         }
         if (e == PE_PanelMenu) {
             p->save(); p->setRenderHint(QPainter::Antialiasing);
-            p->fillPath(box(w ? revealed(w, o->rect) : QRectF(o->rect), outerR, outerR), surface(o->palette, 3));
+            p->fillPath(box(o->rect, outerR, outerR), surface(o->palette, 3));
             p->restore(); return;
         }
         QProxyStyle::drawPrimitive(e, o, p, w);
     }
     void drawControl(ControlElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
+        if (e == CE_PushButtonLabel) { // Expressive buttons are set heavier than body text
+            p->save();
+            QFont f = p->font(); f.setStyleName(QString()); f.setWeight(QFont::DemiBold); p->setFont(f);
+            QProxyStyle::drawControl(e, o, p, w);
+            p->restore(); return;
+        }
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (e == CE_MenuEmptyArea) return;
         if (const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(o);
@@ -223,7 +256,6 @@ public:
         }
         if (e != CE_MenuItem || !i) { QProxyStyle::drawControl(e, o, p, w); return; }
         p->save(); p->setRenderHint(QPainter::Antialiasing);
-        if (w && motionOf(w) && motionOf(w)->open() < 1) p->setClipRect(revealed(w, w->rect()));
         const auto *menu = qobject_cast<const QMenu *>(w);
         const QAction *action = menu ? menu->actionAt(i->rect.center()) : nullptr;
         Motion *motion = motionOf(w);
@@ -237,14 +269,9 @@ public:
         }
         if (i->menuItemType == QStyleOptionMenuItem::Separator) { // section heading
             QColor c = fg; c.setAlphaF(0.65f); p->setPen(c);
-            QFont f = menuFont(i->font); f.setPointSizeF(f.pointSizeF() * 0.9); p->setFont(f);
+            QFont f = menuFont(i->font); f.setWeight(QFont::DemiBold); f.setPointSizeF(f.pointSizeF() * 0.9); p->setFont(f);
             p->drawText(r.adjusted(14, 0, -14, 0), Qt::AlignVCenter | Qt::AlignLeft, i->text);
             p->restore(); return;
-        }
-        // rows slide into place one after another
-        if (motion && action) {
-            const double t = motion->item(menu->actions().indexOf(const_cast<QAction *>(action)));
-            if (t < 1) { p->translate(0, std::round(-6 * (1 - easeOut(t)))); p->setOpacity(p->opacity() * easeOut(t)); }
         }
         const bool on = i->state & State_Enabled, hot = on && (i->state & State_Selected), down = hot && (i->state & State_Sunken);
         const bool checked = i->checkType != QStyleOptionMenuItem::NotCheckable && i->checked;
@@ -258,11 +285,18 @@ public:
         if (!on) ink.setAlphaF(0.4f);
         const double t = motion && action ? motion->hover(action, hot) : (hot ? 1.0 : 0.0);
         bg = blend(bg, blend(surface(i->palette, 2), i->palette.color(QPalette::Highlight), checked ? 0.4 : 0.2), t);
-        // first and last items take the container's curve; hovering morphs into a pill
+        // Corners meet their neighbours: the two corners at a join share one radius, read by both rows, in the same frame.
+        // Hovering rounds a row into a pill and takes the facing corners of the rows touching it along.
         const bool first = i->rect.top() <= pad, last = w && i->rect.bottom() >= w->height() - pad - 1;
         const double pill = down ? 10 : r.height() / 2;
-        auto morph = [&](double rest) { return rest + (pill - rest) * t; };
-        p->fillPath(box(r, morph(first ? endR : midR), morph(last ? endR : midR)), bg);
+        auto join = [&](int step, double rest) {
+            const QAction *other = touching(menu, action, step);
+            const bool otherHot = other && other == menu->activeAction() && other->isEnabled();
+            const double u = motion && other ? motion->hover(other, otherHot) : (otherHot ? 1.0 : 0.0);
+            const double target = (otherHot && (QGuiApplication::mouseButtons() & Qt::LeftButton)) ? 10 : pill;
+            return rest + ((u > t ? target : pill) - rest) * std::max(t, u);
+        };
+        p->fillPath(box(r, join(-1, first ? endR : midR), join(+1, last ? endR : midR)), bg);
 
         const bool rtl = i->direction == Qt::RightToLeft;
         auto at = [&](double x, double wd) { return QStyle::visualRect(i->direction, i->rect, QRect(int(r.left() + x), int(r.top()), int(wd), int(r.height()))); };

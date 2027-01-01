@@ -19,6 +19,10 @@ int main(int c, char **v) {
     QTimer::singleShot(45, [&] { m.grab().save(out + "-opening.png"); });
     QTimer::singleShot(500, [&] {
         m.grab().save(out + ".png");
+        m.setActiveAction(m.actions().at(6)); // hover Move to Trash, to check the joins
+        m.grab();
+        { QElapsedTimer h; h.start(); while (h.elapsed() < 300) a.processEvents(); }
+        m.grab().save(out + "-hover.png");
         // stress: reopen, sweep the hover, and destroy menus mid-animation
         for (int n = 0; n < 200; ++n) {
             auto *x = new QMenu;

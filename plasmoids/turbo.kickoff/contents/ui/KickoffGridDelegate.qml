@@ -64,6 +64,8 @@ AbstractKickoffItemDelegate {
 
         PC3.Label {
             id: label
+            font.styleName: ""
+            font.weight: Font.Medium
             Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
             Layout.fillWidth: true
             Layout.preferredHeight: label.lineCount === 1 ? label.implicitHeight * 2 : label.implicitHeight
