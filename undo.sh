@@ -19,5 +19,7 @@ qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(ca
 kpackagetool6 -t Plasma/Applet -r turbo.clock
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library --delete
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme --delete
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize --delete
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto --delete
 qdbus6 org.kde.KWin /KWin reconfigure
 rm -rf "$HOME/.local/share/aurorae/themes/turbo-expressive"

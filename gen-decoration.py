@@ -4,7 +4,7 @@ The close button reaches the very top-right corner, so clicking in the corner cl
 import configparser, os
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "decoration", "turbo-expressive")
-PAD, R, TITLE, BW = 18, 16, 32, 38          # shadow, corner radius, title bar height, button width
+PAD, R, TITLE, BW = 18, 12, 28, 30          # shadow, corner radius, title bar height (Breeze's size), button width
 INSET = 4                                   # button pill inset: its radius R - INSET is concentric with the window corner
 kde = configparser.ConfigParser(strict=False, interpolation=None)
 kde.read(os.path.expanduser("~/.config/kdeglobals"))
@@ -44,9 +44,11 @@ def frame(prefix, strength):
     piece("right", c + m, c, c, m, f'<rect x="{R}" width="{PAD}" height="{m}" fill="url(#{linear("r", R, 0, R + PAD, 0)})"/>', f'<rect {bar} width="{R}" height="{m}"/>')
     piece("center", c, c, m, m, "", f'<rect {bar} width="{m}" height="{m}"/>')
     by = c + m
-    piece("bottom", c, by, m, c, f'<rect y="{R}" width="{m}" height="{PAD}" fill="url(#{linear("b", 0, R, 0, R + PAD)})"/>')
-    piece("bottomleft", 0, by, c, c, f'<path fill="url(#{radial("bl", c, R, 0)})" d="M0 0H{PAD}V{R}H{c}V{c}H0Z"/>')
-    piece("bottomright", c + m, by, c, c, f'<path fill="url(#{radial("br", 0, R, 0)})" d="M{R} 0H{c}V{c}H0V{R}H{R}Z"/>')
+    piece("bottom", c, by, m, c, f'<rect y="{R}" width="{m}" height="{PAD}" fill="url(#{linear("b", 0, R, 0, R + PAD)})"/>', f'<rect {bar} width="{m}" height="{R}"/>')
+    piece("bottomleft", 0, by, c, c, f'<path fill="url(#{radial("bl", c, R, 0)})" d="M0 0H{PAD}V{R}H{c}V{c}H0Z"/>',
+          f'<path {bar} d="M{PAD} 0H{c}V{R}H{PAD + 6}A6 6 0 0 1 {PAD} {R - 6}Z"/>')
+    piece("bottomright", c + m, by, c, c, f'<path fill="url(#{radial("br", 0, R, 0)})" d="M{R} 0H{c}V{c}H0V{R}H{R}Z"/>',
+          f'<path {bar} d="M0 0H{R}V{R - 6}A6 6 0 0 1 {R - 6} {R}H0Z"/>')
     return "".join(defs), "".join(body)
 
 def save(name, body, defs=""):

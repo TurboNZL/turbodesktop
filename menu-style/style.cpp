@@ -157,7 +157,7 @@ public:
             m->setAttribute(Qt::WA_TranslucentBackground);
             if (!motionOf(m)) new Motion(m);
         }
-        if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QSlider *>(w)) w->setAttribute(Qt::WA_Hover);
+        if (qobject_cast<QToolButton *>(w) || qobject_cast<QAbstractButton *>(w) || qobject_cast<QSlider *>(w) || qobject_cast<QScrollBar *>(w) || qobject_cast<QTabBar *>(w)) w->setAttribute(Qt::WA_Hover);
         if (auto *bar = qobject_cast<QProgressBar *>(w); bar && !bar->findChild<QTimer *>(u"turbo-wave"_s, Qt::FindDirectChildrenOnly)) {
             auto *t = new QTimer(bar);
             t->setObjectName(u"turbo-wave"_s);
@@ -181,6 +181,24 @@ public:
     }
     void drawPrimitive(PrimitiveElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
         if (e == PE_FrameMenu) return;
+        // ---- file managers and other lists (Dolphin) ----
+        if (e == PE_PanelItemViewItem) {
+            const auto *v = qstyleoption_cast<const QStyleOptionViewItem *>(o);
+            const bool sel = o->state & State_Selected, over = (o->state & State_MouseOver) && (o->state & State_Enabled);
+            if (v && (sel || over)) {
+                p->save(); p->setRenderHint(QPainter::Antialiasing);
+                QColor c = o->palette.color(QPalette::Highlight); c.setAlphaF(sel ? (over ? 0.46f : 0.36f) : 0.18f);
+                // cells of one row join: only the row's outer ends are rounded, so touching corners meet
+                const bool left = v->viewItemPosition == QStyleOptionViewItem::Middle || v->viewItemPosition == QStyleOptionViewItem::End;
+                const bool right = v->viewItemPosition == QStyleOptionViewItem::Middle || v->viewItemPosition == QStyleOptionViewItem::Beginning;
+                QRectF r = QRectF(o->rect).adjusted(0, 1, 0, -1);
+                const double rad = std::min(14.0, r.height() / 2);
+                p->setClipRect(r);
+                p->fillPath(box(r.adjusted(left ? -rad : 0, 0, right ? rad : 0, 0), rad, rad), c);
+                p->restore(); return;
+            }
+        }
+        if (e == PE_FrameFocusRect && w && w->inherits("QAbstractItemView")) return;
         const bool on = o->state & State_Enabled, hot = on && (o->state & State_MouseOver), down = o->state & State_Sunken, checked = o->state & State_On;
         const QColor accent = o->palette.color(QPalette::Highlight);
         if (e == PE_PanelButtonCommand) {
@@ -198,6 +216,27 @@ public:
             p->fillPath(box(r, radius, radius), bg);
             if (o->state & State_HasFocus && o->state & State_KeyboardFocusChange) p->strokePath(box(r, radius, radius), QPen(accent, 2));
             p->restore(); return;
+        }
+        if (e == PE_PanelButtonTool) {
+            if (!hot && !down && !checked) { if (o->state & State_AutoRaise) return; }
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            QColor c = accent; c.setAlphaF(down ? 0.42f : checked ? 0.32f : hot ? 0.2f : 0.0f);
+            if (!(o->state & State_AutoRaise) && !down && !checked && !hot) c = surface(o->palette, 3);
+            const QRectF r = QRectF(o->rect).adjusted(1, 1, -1, -1);
+            const double rad = down || checked ? std::min(10.0, r.height() / 2) : r.height() / 2;
+            p->fillPath(box(r, rad, rad), c);
+            p->restore(); return;
+        }
+        if (e == PE_PanelLineEdit) {
+            const auto *f = qstyleoption_cast<const QStyleOptionFrame *>(o);
+            if (f && f->lineWidth > 0) {
+                p->save(); p->setRenderHint(QPainter::Antialiasing);
+                const QRectF r = QRectF(o->rect).adjusted(1, 1, -1, -1);
+                const double rad = r.height() / 2;
+                p->fillPath(box(r, rad, rad), surface(o->palette, 2));
+                if (o->state & State_HasFocus) p->strokePath(box(r, rad, rad), QPen(accent, 2));
+                p->restore(); return;
+            }
         }
         if (e == PE_IndicatorCheckBox || e == PE_IndicatorRadioButton) {
             const bool radio = e == PE_IndicatorRadioButton, partial = o->state & State_NoChange;
@@ -234,6 +273,18 @@ public:
         }
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (e == CE_MenuEmptyArea) return;
+        if (e == CE_TabBarTabShape) {
+            const auto *t = qstyleoption_cast<const QStyleOptionTab *>(o);
+            if (t && (t->shape == QTabBar::RoundedNorth || t->shape == QTabBar::RoundedSouth)) {
+                p->save(); p->setRenderHint(QPainter::Antialiasing);
+                const bool sel = o->state & State_Selected, over = o->state & State_MouseOver;
+                QColor c = sel || over ? o->palette.color(QPalette::Highlight) : o->palette.color(QPalette::WindowText);
+                c.setAlphaF(sel ? 0.34f : over ? 0.18f : 0.06f);
+                const QRectF r = QRectF(o->rect).adjusted(2, 3, -2, -3);
+                p->fillPath(box(r, r.height() / 2, r.height() / 2), c);
+                p->restore(); return;
+            }
+        }
         if (const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(o);
             bar && (e == CE_ProgressBar || e == CE_ProgressBarGroove || e == CE_ProgressBarContents) && !bar->textVisible && (o->state & State_Horizontal) && bar->maximum > bar->minimum) {
             if (e == CE_ProgressBarGroove) return; // drawn with the contents, so the two never overlap
@@ -326,6 +377,35 @@ public:
     }
     void drawComplexControl(ComplexControl c, const QStyleOptionComplex *o, QPainter *p, const QWidget *w) const override {
         const auto *s = qstyleoption_cast<const QStyleOptionSlider *>(o);
+        // toolbar buttons: Breeze paints these in one piece, so draw the pill and label ourselves (split menu buttons stay Breeze's)
+        if (const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(o);
+            c == CC_ToolButton && tb && !(tb->features & QStyleOptionToolButton::MenuButtonPopup)) {
+            const QRect button = subControlRect(c, tb, SC_ToolButton, w);
+            QStyleOptionToolButton part = *tb;
+            part.rect = button;
+            drawPrimitive(PE_PanelButtonTool, &part, p, w);
+            part.state &= ~State_MouseOver; // the label keeps its normal colour on the tinted pill
+            part.rect = button.adjusted(3, 2, -3, -2);
+            proxy()->drawControl(CE_ToolButtonLabel, &part, p, w);
+            if (tb->features & QStyleOptionToolButton::HasMenu) {
+                QStyleOption arrow = *tb;
+                arrow.rect = QRect(button.right() - 9, button.bottom() - 9, 7, 7);
+                proxy()->drawPrimitive(PE_IndicatorArrowDown, &arrow, p, w);
+            }
+            return;
+        }
+        if (c == CC_ScrollBar && s) { // a slim pill that fattens under the pointer
+            const QRect handle = subControlRect(c, s, SC_ScrollBarSlider, w);
+            const bool over = (s->state & State_MouseOver) || (s->state & State_Sunken);
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            const double thick = over ? 8 : 5;
+            QRectF r = s->orientation == Qt::Vertical ? QRectF(handle.center().x() + 0.5 - thick / 2, handle.top() + 2, thick, handle.height() - 4)
+                                                      : QRectF(handle.left() + 2, handle.center().y() + 0.5 - thick / 2, handle.width() - 4, thick);
+            QColor colour = over ? s->palette.color(QPalette::Highlight) : s->palette.color(QPalette::WindowText);
+            colour.setAlphaF(over ? 0.9f : 0.3f);
+            if (s->maximum > s->minimum) p->fillPath(box(r, thick / 2, thick / 2), colour);
+            p->restore(); return;
+        }
         if (c != CC_Slider || !s || (s->subControls & SC_SliderTickmarks && s->tickPosition != QSlider::NoTicks)) { QProxyStyle::drawComplexControl(c, o, p, w); return; }
         const QRectF groove = subControlRect(c, s, SC_SliderGroove, w), knob = subControlRect(c, s, SC_SliderHandle, w);
         const bool horizontal = s->orientation == Qt::Horizontal, on = s->state & State_Enabled, held = (s->state & State_Sunken) && (s->activeSubControls & SC_SliderHandle);

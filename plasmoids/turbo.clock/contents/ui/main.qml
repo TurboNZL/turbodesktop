@@ -1,117 +1,170 @@
+/*
+    SPDX-FileCopyrightText: 2013 Heena Mahour <heena393@gmail.com>
+    SPDX-FileCopyrightText: 2013 Sebastian Kügler <sebas@kde.org>
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
+
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.components as PC3
-import org.kde.plasma.workspace.calendar as PlasmaCalendar
+import org.kde.plasma.private.digitalclock
 import org.kde.kirigami as Kirigami
+import org.kde.config as KConfig
+import org.kde.kcmutils as KCMUtils
+import org.kde.plasma.clock
 
 PlasmoidItem {
     id: root
 
-    property date now: new Date()
-    readonly property var loc: Qt.locale()
-    readonly property string time: Qt.formatTime(now, loc.timeFormat(Locale.ShortFormat))
-    readonly property string family: "Roboto"
+    width: Kirigami.Units.gridUnit * 10
+    height: Kirigami.Units.gridUnit * 4
 
-    Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground
-    toolTipMainText: Qt.formatDate(now, loc.dateFormat(Locale.LongFormat))
+    Plasmoid.backgroundHints: PlasmaCore.Types.ShadowBackground | PlasmaCore.Types.ConfigurableBackground
 
-    Timer {
-        interval: 1000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: {
-            const d = new Date();
-            if (d.getMinutes() !== root.now.getMinutes() || d.getHours() !== root.now.getHours() || d.getDate() !== root.now.getDate()) {
-                root.now = d;
-            }
+    readonly property string dateFormatString: setDateFormatString()
+    readonly property var currentTime: currentClock.dateTime
+    readonly property string currentTimeZone: currentClock.timeZone
+
+    Clock {
+        id: currentClock
+        timeZone: Plasmoid.configuration.lastSelectedTimezone
+    }
+
+    Clock {
+        id: systemClock
+        // not defining a timezone keeps it up to date with the system timezone
+    }
+
+    function initTimeZones() {
+        const timeZones = [];
+        if (Plasmoid.configuration.selectedTimeZones.indexOf("Local") === -1) {
+            timeZones.push("Local");
         }
+        root.allTimeZones = timeZones.concat(Plasmoid.configuration.selectedTimeZones);
+    }
+
+    function formatTime(dateTime: date, showSeconds: bool): string {
+        if (!compactRepresentationItem) {
+            return "";
+        }
+
+        let formattedTime;
+        if (showSeconds) {
+            formattedTime = Qt.locale().toString(dateTime, compactRepresentationItem.item.timeFormatWithSeconds);
+        } else {
+            formattedTime = Qt.locale().toString(dateTime, compactRepresentationItem.item.timeFormat);
+        }
+
+        if (dateTime.getDay() !== currentClock.dateTime.getDay()) {
+            formattedTime += " (" + compactRepresentationItem.item.dateFormatter(dateTime) + ")";
+        }
+
+        return formattedTime;
+    }
+
+    function selectedTimeZonesDeduplicatingExplicitLocalTimeZone():/* [string] */var {
+        /*
+         * Don't add this item if it's the same as the local time zone, which
+         * would indicate that the user has deliberately added a dedicated entry
+         * for the city of their normal time zone. This is not an error condition
+         * because the user may have done this on purpose so that their normal
+         * local time zone shows up automatically while they're traveling and
+         * they've switched the current local time zone to something else. But
+         * with this use case, when they're back in their normal local time zone,
+         * the clocks list would show two entries for the same city. To avoid
+         * this, let's suppress the duplicate.
+         */
+        const isLiterallyLocalOrResolvesToSomethingOtherThanLocal = timeZone =>
+            timeZone == "Local" || timeZone != systemClock.timeZone
+
+        return TimeZoneUtils.sortedTimeZones(Plasmoid.configuration.selectedTimeZones
+            .filter(isLiterallyLocalOrResolvesToSomethingOtherThanLocal));
     }
 
     preferredRepresentation: compactRepresentation
-    compactRepresentation: MouseArea {
-        id: compact
-        hoverEnabled: true
-        readonly property real pill: Math.min(height - 6, Kirigami.Units.gridUnit * 2.2)
-        Layout.minimumWidth: row.implicitWidth + 4
-        Layout.preferredWidth: Layout.minimumWidth
-        onClicked: root.expanded = !root.expanded
 
-        Row {
-            id: row
-            anchors.centerIn: parent
-            spacing: 2
+    fullRepresentation: CalendarView { }
 
-            Segment {
-                first: true
-                hovered: compact.containsMouse || root.expanded
-                height: compact.pill
-                width: timeLabel.implicitWidth + height * 0.75
-                color: Kirigami.Theme.highlightColor
-                Text {
-                    id: timeLabel
-                    anchors.centerIn: parent
-                    text: root.time
-                    color: Kirigami.Theme.highlightedTextColor
-                    font.family: root.family
-                    font.weight: Font.Bold
-                    font.pixelSize: Math.round(compact.pill * 0.48)
-                }
-            }
-            Segment {
-                last: true
-                hovered: compact.containsMouse || root.expanded
-                height: compact.pill
-                width: dateLabel.implicitWidth + height * 0.75
-                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
-                Text {
-                    id: dateLabel
-                    anchors.centerIn: parent
-                    text: Qt.formatDate(root.now, "ddd d")
-                    color: Kirigami.Theme.textColor
-                    font.family: root.family
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Math.round(compact.pill * 0.42)
-                }
-            }
+    compactRepresentation: Loader {
+        id: conditionalLoader
+
+        property bool containsMouse: (item as MouseArea)?.containsMouse ?? false
+        Layout.minimumWidth: (item as Item)?.Layout.minimumWidth
+        Layout.minimumHeight: (item as Item)?.Layout.minimumHeight
+        Layout.preferredWidth: (item as Item)?.Layout.preferredWidth
+        Layout.preferredHeight: (item as Item)?.Layout.preferredHeight
+        Layout.maximumWidth: (item as Item)?.Layout.maximumWidth
+        Layout.maximumHeight: (item as Item)?.Layout.maximumHeight
+
+        sourceComponent: !currentClock.valid ? noTimezoneComponent : digitalClockComponent
+    }
+
+    Component {
+        id: digitalClockComponent
+        DigitalClock {
+            activeFocusOnTab: true
+            hoverEnabled: true
+
+            Accessible.name: (tooltipLoader.item as Item)?.Accessible.name
+            Accessible.description: (tooltipLoader.item as Item)?.Accessible.description
         }
     }
 
-    fullRepresentation: ColumnLayout {
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 25
-        Layout.preferredWidth: Layout.minimumWidth
-        Layout.preferredHeight: Layout.minimumHeight
-        Layout.maximumWidth: Layout.minimumWidth
-        Layout.maximumHeight: Layout.minimumHeight
-        implicitWidth: Layout.minimumWidth
-        implicitHeight: Layout.minimumHeight
-        spacing: Kirigami.Units.largeSpacing
+    Component {
+        id: noTimezoneComponent
+        NoTimezoneWarning { }
+    }
 
-        Text {
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            text: root.time
-            color: Kirigami.Theme.highlightColor
-            font.family: root.family
-            font.weight: Font.Black
-            font.pixelSize: Kirigami.Units.gridUnit * 4
+    toolTipItem: Loader {
+        id: tooltipLoader
+
+        Layout.minimumWidth: item ? (item as Tooltip).implicitWidth : 0
+        Layout.maximumWidth: item ? (item as Tooltip).implicitWidth : 0
+        Layout.minimumHeight: item ? (item as Tooltip).implicitHeight : 0
+        Layout.maximumHeight: item ? (item as Tooltip).implicitHeight : 0
+
+        source: Qt.resolvedUrl("Tooltip.qml")
+    }
+
+    //We need Local to be *always* present, even if not disaplayed as
+    //it's used for formatting in ToolTip.dateTimeChanged()
+    property list<string> allTimeZones
+
+    Connections {
+        target: Plasmoid.configuration
+        function onSelectedTimeZonesChanged() {
+            root.initTimeZones();
         }
-        Text {
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            text: Qt.formatDate(root.now, "dddd, d MMMM yyyy")
-            color: Kirigami.Theme.textColor
-            font.family: root.family
-            font.weight: Font.DemiBold
-            font.pixelSize: Kirigami.Units.gridUnit
+    }
+
+    hideOnWindowDeactivate: !Plasmoid.configuration.pin
+
+    function setDateFormatString() {
+        // remove "dddd" from the locale format string
+        // /all/ locales in LongFormat have "dddd" either
+        // at the beginning or at the end. so we just
+        // remove it + the delimiter and space
+        let format = Qt.locale().dateFormat(Locale.LongFormat);
+        format = format.replace(/(^dddd.?\s)|(,?\sdddd$)/, "");
+        return format;
+    }
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            id: clipboardAction
+            text: i18n("Copy to Clipboard")
+            icon.name: "edit-copy"
         }
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.margins: Kirigami.Units.smallSpacing
-            PlasmaCalendar.MonthView {
-                anchors.fill: parent
-                today: root.now
-                borderOpacity: 0
-            }
-        }
+    ]
+
+    Component.onCompleted: {
+        ClipboardMenu.setupMenu(clipboardAction);
+
+        initTimeZones();
     }
 }
