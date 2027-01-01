@@ -7,6 +7,7 @@ TurboEngine's **Expressive** style (Material 3 Expressive) on KDE Plasma 6. Colo
 | Colour schemes (22 palettes) | `color-schemes/` | `node --experimental-strip-types gen-colors.mjs <turboengine>/themes` |
 | Plasma theme: popups, panel, taskbar, fields | `plasma-theme/` | `python3 gen-plasma-theme.py` |
 | Widget style: right-click menus, buttons, checkboxes, sliders, wavy progress | `menu-style/` | `cmake -S menu-style -B build && cmake --build build` |
+| Launcher: KDE's own with an animated highlight and tab pill (GPL-2.0-or-later) | `plasmoids/turbo.kickoff/` | `kpackagetool6 -t Plasma/Applet -i plasmoids/turbo.kickoff`, then `swap-launcher.js` |
 | Icon theme: flat app icons (`app_icons.py`), folders, toolbar and tray | `icons/` | `python3 gen-icons.py <@material-symbols/svg-400>/rounded` |
 | VRAM tray icon (NVIDIA) | `vram-tray/` | copy to `~/.local/bin/` |
 
@@ -17,4 +18,4 @@ Install by copying to `~/.local/share/{color-schemes,plasma/desktoptheme,icons}`
 Animations follow System Settings' animation speed slider.
 
 ## Licences
-Code: PolyForm Noncommercial 1.0.0 (`LICENSE`). Icon glyphs: Material Symbols by Google, Apache 2.0.
+Code: PolyForm Noncommercial 1.0.0 (`LICENSE`), except `plasmoids/turbo.kickoff`, which is KDE's launcher (plasma-desktop 6.6.7) under its own GPL headers. Icon glyphs: Material Symbols by Google, Apache 2.0.

@@ -39,11 +39,11 @@ APPS = {
     "preferences-system systemsettings org.kde.systemsettings":
         P(gear(32, 32, 30)) + L(circle(32, 32, 13)) + D(circle(32, 32, 6)),
     "kate org.kde.kate":
-        L(PAGE) + P(FOLD) + line("accent", "M17 27H31M17 37H26", 5) +
-        D("M28 55L31 44L51 24Q54 21 57 24L60 27Q63 30 60 33L40 53Z") + P("M31 44L34 41L43 50L40 53L28 55Z"),
+        P(PAGE) + D(FOLD) + line("#f6f2fa", "M17 27H31M17 37H26", 5) +
+        W("M28 55L31 44L51 24Q54 21 57 24L60 27Q63 30 60 33L40 53Z") + D("M31 44L34 41L43 50L40 53L28 55Z"),
     "kwrite org.kde.kwrite accessories-text-editor":
-        L(PAGE) + P(FOLD) + line("accent", "M18 28H42M18 38H44M18 48H34", 5),
-    "plasmadiscover muondiscover":
+        P(PAGE) + D(FOLD) + line("#f6f2fa", "M18 28H42M18 38H44M18 48H34", 5),
+    "plasmadiscover muondiscover kubuntu-manage-software":
         line("accent", "M22 24V18Q22 7 32 7T42 18V24", 6) + P("M9 20H55L58 51Q59 60 50 60H14Q5 60 6 51Z") +
         W("M32 28L35.6 36.4L44 40L35.6 43.6L32 52L28.4 43.6L20 40L28.4 36.4Z"),
     "spectacle org.kde.spectacle":
@@ -52,7 +52,7 @@ APPS = {
     "gwenview org.kde.gwenview":
         D(rect(4, 9, 56, 46, 9)) + L(circle(21, 24, 6)) + P("M4 46L21 33L31 41L43 28L60 44V46Q60 55 51 55H13Q4 55 4 46Z"),
     "okular org.kde.okular":
-        L(PAGE) + P(FOLD) + line("accent", "M18 26H32M18 35H28", 5) +
+        P(PAGE) + D(FOLD) + line("#f6f2fa", "M18 26H32M18 35H28", 5) +
         line("#1d1723", "M42 48L54 60", 8) + P(circle(36, 42, 13)) + L(circle(36, 42, 7)),
     "ark org.kde.ark":
         P("M7 16H57V52Q57 60 49 60H15Q7 60 7 52Z") + D(rect(4, 6, 56, 14, 5)) +
@@ -76,11 +76,20 @@ APPS = {
     "kwalletmanager org.kde.kwalletmanager5":
         D(rect(5, 9, 50, 22, 7)) + P(rect(4, 17, 56, 40, 9)) + L(rect(38, 29, 24, 17, 6)) + D(circle(47, 37.5, 3.5)),
     "utilities-log-viewer org.kde.ksystemlog":
-        L(PAGE) + P(FOLD) + "".join(P(circle(18, y, 3)) + line("accent", f"M26 {y}H{x}", 4.5) for y, x in ((27, 35), (38, 45), (49, 40))),
+        P(PAGE) + D(FOLD) + "".join(W(circle(18, y, 3)) + line("#f6f2fa", f"M26 {y}H{x}", 4.5) for y, x in ((27, 35), (38, 45), (49, 40))),
     "accessories-character-map org.kde.kcharselect":
         P(rect(5, 5, 54, 54, 12)) + line("#f6f2fa", "M19 47L32 17L45 47M24 37H40", 6),
     "preferences-desktop-emoticons":
-        P(circle(32, 32, 29)) + D(circle(22, 25, 4.5)) + D(circle(42, 25, 4.5)) + line("#f6f2fa", "M19 39Q32 52 45 39", 6),
+        P(circle(32, 32, 29)) + line("#f6f2fa", "M17 28Q22 20 27 28M37 28Q42 20 47 28", 5) +
+        line("#f6f2fa", "M21 40Q32 51 43 40", 5),
+    "phone smartphone":
+        P(rect(15, 3, 34, 58, 9)) + D(rect(20, 11, 24, 39, 3)) + W(rect(26, 54, 12, 3, 1.5)),
+    "klipper":
+        P(rect(9, 8, 46, 52, 10)) + D(rect(21, 3, 22, 13, 5)) + line("#f6f2fa", "M20 30H44M20 40H44M20 50H34", 5),
+    "krfb":
+        D(rect(4, 9, 56, 40, 9)) + P(rect(18, 53, 28, 6, 3)) + line("#f6f2fa", "M22 36L40 22M28 21H41V34", 5),
+    "applications-other":
+        P(rect(6, 6, 23, 23, 7)) + D(rect(35, 6, 23, 23, 7)) + D(rect(6, 35, 23, 23, 7)) + P(circle(46.5, 46.5, 12)),
     "kmenuedit org.kde.kmenuedit":
         P(rect(5, 8, 54, 12, 6)) + L(rect(5, 26, 40, 12, 6)) + D(rect(5, 44, 30, 12, 6)) +
         P("M40 60L42 51L54 39Q57 37 59 39L61 41Q63 43 61 46L49 58Z"),

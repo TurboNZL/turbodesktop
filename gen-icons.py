@@ -2,7 +2,7 @@
 """Writes the Turbo Expressive icon theme. Glyphs are Google's Material Symbols Rounded (Apache-2.0).
 Usage: gen-icons.py <.../@material-symbols/svg-400/package/rounded>
 Colours follow the KDE scheme. Anything not drawn here (app brands included) comes from Breeze Dark."""
-import os, re, sys
+import math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -59,10 +59,11 @@ for names, body in APPS.items():
 
 # ---- monochrome actions, status, devices ----
 def mono(context, table, cls="Text"):
+    taken = {n for k in APPS for n in k.split()}
     for line in table.strip().splitlines():
         g, names = line.split(":")
-        names = names.split()
-        save(context, " ".join(names + [n + "-symbolic" for n in names]), placed(cls, g.strip(), 4, 4, 56))
+        names = [n for n in names.split() if context == "apps" or n not in taken or n.startswith("preferences-system")]
+        save(context, " ".join(names + [n + "-symbolic" for n in names if not n.endswith("-symbolic")]), placed(cls, g.strip(), 4, 4, 56))
 
 mono("actions", """
 content_copy-fill: edit-copy
@@ -150,15 +151,88 @@ keyboard-fill: input-keyboard
 mouse-fill: input-mouse
 sports_esports-fill: input-gaming
 headphones-fill: audio-headphones audio-headset
-mobile-fill: smartphone phone
+mobile-fill: smartphone-symbolic phone-symbolic
 print-fill: printer
 """)
 
-dirs = ["apps", "places", "actions", "status", "devices"]
+# ---- the launcher button: four Expressive shapes ----
+def flower(x, y, r):
+    pts = [(x + r * (0.88 + 0.12 * math.cos(6 * a / 80 * 2 * math.pi)) * math.sin(a / 80 * 2 * math.pi),
+            y - r * (0.88 + 0.12 * math.cos(6 * a / 80 * 2 * math.pi)) * math.cos(a / 80 * 2 * math.pi)) for a in range(80)]
+    return "M" + "L".join(f"{px:.2f} {py:.2f}" for px, py in pts) + "Z"
+MARK = "".join(put("Highlight", d) for d in (
+    "M6 17a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z", "M40 5H54Q59 5 59 10V24Q59 29 54 29H40Q35 29 35 24V10Q35 5 40 5Z",
+    "M11 35H25Q30 35 30 40V54Q30 59 25 59H11Q6 59 6 54V40Q6 35 11 35Z", flower(47, 47, 13.5)))
+save("apps", " ".join(n + s for n in "start-here start-here-kde start-here-kde-plasma start-here-kubuntu".split() for s in ("", "-symbolic")), MARK)
+
+# ---- launcher categories ----
+mono("categories", """
+apps: applications-all
+widgets-fill: applications-other applications-accessories
+construction-fill: applications-utilities
+code: applications-development applications-development-web applications-development-translation
+school-fill: applications-education applications-education-language applications-education-mathematics applications-education-miscellaneous
+science-fill: applications-science
+sports_esports-fill: applications-games applications-games-arcade applications-games-board applications-games-card applications-games-logic applications-games-strategy
+palette-fill: applications-graphics
+language: applications-internet applications-network
+play_circle-fill: applications-multimedia
+work-fill: applications-office
+settings-fill: applications-system preferences-system
+toys-fill: applications-toys applications-games-children
+accessibility_new: preferences-desktop-accessibility
+devices-fill: preferences-desktop-peripherals
+star-fill: bookmarks favorite
+history: document-open-recent
+computer-fill: compass
+""")
+
+# ---- system tray and "Status and Notifications" ----
+mono("status", """
+content_paste-fill: klipper edit-paste
+usb: device-notifier
+play_circle-fill: media-playback-playing
+pause_circle-fill: media-playback-paused
+nightlight-fill: redshift-status-on night-light
+light_mode-fill: redshift-status-off night-light-disabled
+mobile-fill: kdeconnect kdeconnectindicator kdeconnect-tray
+encrypted-fill: plasmavault
+print-fill: printer printer-symbolic
+videocam-fill: camera-on camera-video camera-web
+videocam_off-fill: camera-off camera-disabled
+mic-fill: microphone-sensitivity-high audio-input-microphone
+keyboard-fill: input-keyboard preferences-desktop-keyboard keyboard-layout
+keyboard_capslock: input-caps-on
+bolt-fill: battery-profile-performance
+eco-fill: battery-profile-powersave
+battery_full: battery preferences-system-power-management battery-100
+battery_5_bar: battery-080 battery-070
+battery_3_bar: battery-060 battery-050 battery-040
+battery_2_bar: battery-030 battery-020
+battery_alert: battery-010 battery-000 battery-low battery-caution
+battery_charging_full: battery-charging battery-100-charging
+desktop_windows-fill: preferences-desktop-display-randr preferences-desktop-display video-display-symbolic
+keep_off-fill: window-unpin unpin
+edit_note-fill: kate-symbolic kwrite-symbolic
+system_update_alt: update-none update-low update-high system-software-update
+restart_alt: system-reboot
+accessibility_new: accessibility
+screen_share: krfb
+cloud_upload-fill: kup
+vpn_key-fill: network-vpn
+flight: network-flightmode-on
+keyboard_arrow_down: arrow-down-tray
+thermostat: sensors-temperature
+cloud-fill: weather-clouds
+sunny-fill: weather-clear
+rainy: weather-showers
+""")
+
+dirs = ["apps", "places", "actions", "status", "devices", "categories"]
 index = ("[Icon Theme]\nName=Turbo Expressive\nComment=Material Symbols in your scheme's colours\nInherits=breeze-dark,breeze,hicolor\n"
          "FollowsColorScheme=true\nExample=folder\nDesktopDefault=48\nToolbarDefault=22\nMainToolbarDefault=22\nSmallDefault=16\nPanelDefault=48\nDialogDefault=32\n"
          f"Directories={','.join(d + '/scalable' for d in dirs)}\n")
-for d, ctx in zip(dirs, ["Applications", "Places", "Actions", "Status", "Devices"]):
+for d, ctx in zip(dirs, ["Applications", "Places", "Actions", "Status", "Devices", "Categories"]):
     index += f"\n[{d}/scalable]\nContext={ctx}\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n"
 open(os.path.join(OUT, "index.theme"), "w").write(index)
 print(sum(len(f) for _, _, f in os.walk(OUT)) - 1, "icons")

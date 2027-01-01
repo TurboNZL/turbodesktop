@@ -12,3 +12,6 @@ rm -f "$HOME/.config/plasma-workspace/env/turbo-expressive-style.sh" "$HOME/.loc
 kwriteconfig6 --file kdeglobals --group Icons --key Theme --delete --notify
 rm -rf "$HOME/.local/share/icons/turbo-expressive"
 cp "$(dirname "$0")/vram-tray/vram-tray.original.py" "$HOME/.local/bin/vram-tray.py"   # old tray icon, from your next login
+# stock launcher back (its pinned favorites return to the defaults)
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.kickoff','org.kde.plasma.kickoff')"
+kpackagetool6 -t Plasma/Applet -r turbo.kickoff

@@ -10,7 +10,7 @@ MainToolbarDefault=22
 SmallDefault=16
 PanelDefault=48
 DialogDefault=32
-Directories=apps/scalable,places/scalable,actions/scalable,status/scalable,devices/scalable
+Directories=apps/scalable,places/scalable,actions/scalable,status/scalable,devices/scalable,categories/scalable
 
 [apps/scalable]
 Context=Applications
@@ -42,6 +42,13 @@ Type=Scalable
 
 [devices/scalable]
 Context=Devices
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[categories/scalable]
+Context=Categories
 Size=48
 MinSize=8
 MaxSize=512

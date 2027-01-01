@@ -7,7 +7,7 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-constexpr int pad = 8, outerR = 24, endR = 16, midR = 6, itemH = 40, gap = 2;
+constexpr int pad = 6, outerR = 18, endR = 12, midR = 5, itemH = 30, gap = 2;
 // Motion is paint-only, so clicks and keys work from the first frame.
 // These are at the default of System Settings' animation slider, which scales them (all the way = instant).
 constexpr double openMs = 280, staggerMs = 18, maxStaggerMs = 144, itemMs = 220, hoverMs = 150;
@@ -49,6 +49,12 @@ QPainterPath box(const QRectF &r, double top, double bottom) {
     p.arcTo(r.left(), r.bottom() - 2 * bottom, 2 * bottom, 2 * bottom, 270, -90);
     p.closeSubpath();
     return p;
+}
+// The real Breeze, loaded by path: our plugin also answers to "Breeze" (see create), so asking by name would loop.
+QStyle *realBreeze() {
+    static QPluginLoader loader(QLibraryInfo::path(QLibraryInfo::PluginsPath) + u"/styles/breeze6.so"_s);
+    auto *factory = qobject_cast<QStylePlugin *>(loader.instance());
+    return factory ? factory->create(u"breeze"_s) : QStyleFactory::create(u"fusion"_s);
 }
 double easeOut(double t) { return 1 - std::pow(1 - std::clamp(t, 0.0, 1.0), 4); }
 // a little past the target and back, like the Expressive fast spatial spring
@@ -108,9 +114,11 @@ void unfold(QPainter *p, const QWidget *w) {
     const Motion *m = motionOf(w);
     if (!m || m->open() >= 1) return;
     const double t = spring(m->open()), sx = 0.92 + 0.08 * t, sy = 0.65 + 0.35 * t;
-    p->translate(w->width() / 2.0, 0);
+    // menus opened upwards (a bottom panel) grow from their bottom edge
+    const double from = QCursor::pos().y() > w->geometry().center().y() ? w->height() : 0;
+    p->translate(w->width() / 2.0, from);
     p->scale(sx, sy);
-    p->translate(-w->width() / 2.0, 0);
+    p->translate(-w->width() / 2.0, -from);
     p->setOpacity(easeOut(m->open() * 2));
 }
 }
@@ -119,7 +127,7 @@ class TurboStyle : public QProxyStyle {
     Q_OBJECT
     Q_CLASSINFO("X-KDE-CustomElements", "true") // keeps Breeze's own extras (e.g. Dolphin's free-space bar)
 public:
-    TurboStyle() : QProxyStyle(QStringLiteral("breeze")) {}
+    TurboStyle() : QProxyStyle(realBreeze()) {}
     using QProxyStyle::polish;
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
@@ -143,10 +151,10 @@ public:
     QSize sizeFromContents(ContentsType t, const QStyleOption *o, const QSize &s, const QWidget *w) const override {
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (t != CT_MenuItem || !i) return QProxyStyle::sizeFromContents(t, o, s, w);
-        if (i->menuItemType == QStyleOptionMenuItem::Separator && i->text.isEmpty()) return QSize(40, 10);
+        if (i->menuItemType == QStyleOptionMenuItem::Separator && i->text.isEmpty()) return QSize(40, 8);
         const QFontMetrics fm(menuFont(i->font));
         const int text = fm.horizontalAdvance(i->text.section(u'\t', 0, 0));
-        const int height = i->menuItemType == QStyleOptionMenuItem::Separator ? 30 : itemH; // a titled separator is a heading
+        const int height = i->menuItemType == QStyleOptionMenuItem::Separator ? 22 : itemH; // a titled separator is a heading
         return QSize(qMax(220, text + i->reservedShortcutWidth + 88), height + gap);
     }
     void drawPrimitive(PrimitiveElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
@@ -264,7 +272,7 @@ public:
 
         const bool rtl = i->direction == Qt::RightToLeft;
         auto at = [&](double x, double wd) { return QStyle::visualRect(i->direction, i->rect, QRect(int(r.left() + x), int(r.top()), int(wd), int(r.height()))); };
-        const int flags = Qt::AlignVCenter | Qt::TextSingleLine | Qt::TextShowMnemonic | (rtl ? Qt::AlignRight : Qt::AlignLeft);
+        const int flags = Qt::AlignVCenter | Qt::TextSingleLine | Qt::TextHideMnemonic | (rtl ? Qt::AlignRight : Qt::AlignLeft);
         if (checked) {
             const QRectF c = at(12, 18);
             p->setPen(QPen(ink, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
@@ -326,6 +334,11 @@ class TurboPlugin : public QStylePlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QStyleFactoryInterface_iid FILE "style.json")
 public:
-    QStyle *create(const QString &key) override { return key.compare(u"TurboExpressive", Qt::CaseInsensitive) == 0 ? new TurboStyle : nullptr; }
+    QStyle *create(const QString &key) override {
+        if (key.compare(u"TurboExpressive", Qt::CaseInsensitive) == 0) return new TurboStyle;
+        // plasmashell asks for Breeze by name whatever the settings say; give it ours there, real Breeze everywhere else
+        if (key.compare(u"Breeze", Qt::CaseInsensitive) != 0) return nullptr;
+        return QCoreApplication::applicationName() == u"plasmashell"_s ? new TurboStyle : realBreeze();
+    }
 };
 #include "style.moc"
