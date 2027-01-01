@@ -158,6 +158,12 @@ public:
             if (!motionOf(m)) new Motion(m);
         }
         if (qobject_cast<QToolButton *>(w) || qobject_cast<QAbstractButton *>(w) || qobject_cast<QSlider *>(w) || qobject_cast<QScrollBar *>(w) || qobject_cast<QTabBar *>(w)) w->setAttribute(Qt::WA_Hover);
+        // two-arrow cursor for as long as a slider is being dragged
+        if (auto *s = qobject_cast<QSlider *>(w)) {
+            disconnect(s, nullptr, this, nullptr); // polish can run more than once
+            connect(s, &QSlider::sliderPressed, this, [s] { s->setCursor(s->orientation() == Qt::Horizontal ? Qt::SizeHorCursor : Qt::SizeVerCursor); });
+            connect(s, &QSlider::sliderReleased, this, [s] { s->unsetCursor(); });
+        }
         if (auto *bar = qobject_cast<QProgressBar *>(w); bar && !bar->findChild<QTimer *>(u"turbo-wave"_s, Qt::FindDirectChildrenOnly)) {
             auto *t = new QTimer(bar);
             t->setObjectName(u"turbo-wave"_s);

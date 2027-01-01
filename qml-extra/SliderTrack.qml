@@ -2,6 +2,7 @@
 // handle with a 6 px gap either side, 2 px inside corners and full outside ones, the handle narrowing to 2 px while held,
 // and the value in a bubble above it.
 import QtQuick
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 
 Item {
@@ -62,6 +63,15 @@ Item {
         topLeftRadius: 8; bottomLeftRadius: 8; topRightRadius: 2; bottomRightRadius: 2
         color: "white"
         opacity: 0.28
+    }
+
+    // two-arrow cursor while dragging; covers the whole popup so it stays when the pointer strays off the slider
+    Item {
+        parent: track.held && track.Window.contentItem ? track.Window.contentItem : track
+        anchors.fill: parent
+        visible: track.held
+        z: 100000
+        HoverHandler { cursorShape: track.flat ? Qt.SizeHorCursor : Qt.SizeVerCursor }
     }
 
     // stop dot at the far end
