@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Id": "turbo-expressive",
+        "Name": "Turbo Expressive",
+        "Version": "0.1",
+        "License": "PolyForm-Noncommercial-1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

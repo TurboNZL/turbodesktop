@@ -3,3 +3,6 @@
 plasma-apply-colorscheme BreezeDark
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme --delete
 rm -f "$HOME"/.local/share/color-schemes/TurboExpressive*.colors
+plasma-apply-desktoptheme kubuntu-dark
+kwriteconfig6 --file plasmarc --group Theme --key name --delete
+rm -rf "$HOME/.local/share/plasma/desktoptheme/turbo-expressive"
