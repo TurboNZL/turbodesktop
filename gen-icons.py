@@ -193,6 +193,27 @@ history: document-open-recent
 computer-fill: compass
 """)
 
+
+# ---- drawn by hand, to weigh the same as the solid glyphs around them ----
+def line(d, w=7):
+    return (f'<path class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="{w}" '
+            f'stroke-linecap="round" stroke-linejoin="round" d="{d}"/>')
+def solid(d):
+    return f'<path class="ColorScheme-Text" fill="currentColor" d="{d}"/>'
+def draw(context, names, body):
+    save(context, " ".join(n + x for n in names.split() for x in ("", "-symbolic")), body)
+CONE = solid("M9 22h8l11-11c2.500-2.500 6-.800 6 2.700v36.600c0 3.500-3.500 5.200-6 2.700L17 42H9a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z")
+NEAR, FAR = line("M42 24.500a10.500 10.500 0 0 1 0 15", 6), line("M48.500 16.500a21.500 21.500 0 0 1 0 31", 6)
+draw("status", "audio-volume-high", CONE + NEAR + FAR)
+draw("status", "audio-volume-medium", CONE + NEAR)
+draw("status", "audio-volume-low", CONE)
+draw("status", "audio-volume-muted", CONE + line("M43 25l14 14M57 25L43 39", 6))
+for turn, way in ((0, "up"), (90, "right"), (180, "down"), (270, "left")):
+    draw("actions", "arrow-" + way, f'<g transform="rotate({turn} 32 32)">{line("M15 40L32 23L49 40", 8)}</g>')
+RESTART = line("M32 13a20 20 0 1 1-18.800 13.200") + solid("M34 3.500v19L20 13z")
+for context in ("actions", "status"):
+    draw(context, "system-reboot system-reboot-update", RESTART)
+
 # ---- system tray and "Status and Notifications" ----
 mono("status", """
 content_paste-fill: klipper edit-paste
@@ -209,7 +230,8 @@ videocam_off-fill: camera-off camera-disabled
 mic-fill: microphone-sensitivity-high audio-input-microphone
 keyboard-fill: input-keyboard preferences-desktop-keyboard keyboard-layout
 keyboard_capslock: input-caps-on
-bolt-fill: battery-profile-performance
+rocket_launch-fill: battery-profile-performance
+speed-fill: speedometer battery-profile-balanced
 eco-fill: battery-profile-powersave
 battery_full: battery preferences-system-power-management battery-100
 battery_5_bar: battery-080 battery-070
