@@ -118,7 +118,7 @@ RowLayout {
                 required property var model
 
                 text: model.display
-                icon.name: model.decoration === "system-reboot" ? "system-reboot-symbolic" : model.decoration
+                icon.name: model.decoration === "system-reboot" ? "turbo-restart" : model.decoration
                 onClicked: {
                     filteredButtonsModel.trigger(index);
                     if (kickoff.hideOnWindowDeactivate) {
@@ -219,7 +219,7 @@ RowLayout {
             required property var model
 
             text: model.display
-            icon: model.decoration === "system-reboot" ? "system-reboot-symbolic" : model.decoration
+            icon: model.decoration === "system-reboot" ? "turbo-restart" : model.decoration
             onClicked: {
                 filteredMenuItemsModel.trigger(index)
                 if (kickoff.hideOnWindowDeactivate) {

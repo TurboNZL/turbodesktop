@@ -27,7 +27,6 @@ PlasmaCore.ToolTipArea {
     property bool clicked: false
     property real loadingAmount: model.IsStartup || lingering || clicked ? 1 : 0
     // KDE says "starting" a moment after the click; show the shape from the click itself
-    Timer { id: lingerTimer; onTriggered: task.lingering = false }
     function clickedLauncher() {
         if (!model.IsLauncher) return
         tasksRoot.launching[String(model.AppId).replace(/\.desktop$/, "")] = loadingSince = Date.now()
@@ -37,7 +36,7 @@ PlasmaCore.ToolTipArea {
     Timer { id: clickTimeout; interval: 6000; onTriggered: task.clicked = false }
     Behavior on loadingAmount {
         enabled: task.animateLoading
-        NumberAnimation { duration: Kirigami.Units.longDuration * 1.5; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Kirigami.Units.longDuration * 0.75; easing.type: Easing.OutCubic }
     }
 
     activeFocusOnTab: true
@@ -721,14 +720,7 @@ PlasmaCore.ToolTipArea {
             delete launching[app]
             lingering = true
         }
-        // a quick app must not cut the animation off: hold it for a second from the click
-        Qt.callLater(() => {
-            task.animateLoading = true
-            if (task.lingering) {
-                lingerTimer.interval = Math.max(0, task.loadingSince + Kirigami.Units.longDuration * 5 - Date.now())
-                lingerTimer.start()
-            }
-        })
+        Qt.callLater(() => { task.animateLoading = true; task.lingering = false })
         if (!inPopup && model.IsWindow) {
             const component = Qt.createComponent("GroupExpanderOverlay.qml");
             component.createObject(task);

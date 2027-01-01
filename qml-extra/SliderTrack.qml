@@ -27,7 +27,10 @@ Item {
     z: 1
 
     // the theme's own track (or a widget's replacement for it) is drawn over by this one
-    Binding { target: track.slider.background; property: "opacity"; value: 0; when: track.slider.background !== null }
+    // (set directly, and again if a widget swaps its background in later: a Binding missed the volume slider's own)
+    function hideStock() { if (slider.background) slider.background.visible = false }
+    Component.onCompleted: Qt.callLater(hideStock)
+    Connections { target: track.slider; function onBackgroundChanged() { track.hideStock() } }
 
     component Part: Rectangle {
         property real from: 0

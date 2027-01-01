@@ -216,13 +216,14 @@ def dotted(body):
     return (body + '<circle class="ColorScheme-Background" fill="currentColor" cx="49" cy="49" r="15"/>'
             '<circle fill="#3daee9" cx="49" cy="49" r="11.500"/>')
 BUG = placed("Text", "bug_report-fill", 4, 4, 56)
+# The tray adds "-symbolic" to whatever a program asks for, so that version carries the dot and the plain one
+# (menus, the logout screen) does not. "turbo-restart" is the launcher's own name for a plain Restart button.
 for context in ("actions", "status"):
-    # "-symbolic" stays plain (the launcher's Restart button asks for it); the plain name is what KDE's notices ask for
-    save(context, "system-reboot-symbolic", RESTART)
-    save(context, "system-reboot system-reboot-update system-reboot-update-symbolic", dotted(RESTART))
+    save(context, "system-reboot turbo-restart", RESTART)
+    save(context, "system-reboot-symbolic system-reboot-update system-reboot-update-symbolic", dotted(RESTART))
 draw("status", "update-low update-high update-none", dotted(placed("Text", "system_update_alt", 4, 4, 56)))
-save("status", "tools-report-bug", dotted(BUG))
-save("status", "tools-report-bug-symbolic", BUG)
+save("status", "tools-report-bug", BUG)
+save("status", "tools-report-bug-symbolic", dotted(BUG))
 
 # ---- system tray and "Status and Notifications" ----
 mono("status", """

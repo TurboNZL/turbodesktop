@@ -77,11 +77,10 @@ sub("Task.qml", "    id: task\n", """    id: task
     Timer { id: clickTimeout; interval: 6000; onTriggered: task.clicked = false }
     Behavior on loadingAmount {
         enabled: task.animateLoading
-        NumberAnimation { duration: Kirigami.Units.longDuration * 1.5; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Kirigami.Units.longDuration * 0.75; easing.type: Easing.OutCubic }
     }
 """)
 sub("Task.qml", "TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task,", "task.clickedLauncher();\n            TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task,")
-sub("Task.qml", "    function clickedLauncher() {", "    Timer { id: lingerTimer; onTriggered: task.lingering = false }\n    function clickedLauncher() {")
 sub("Task.qml", "    Component.onCompleted: {\n", """    Component.onCompleted: {
         const launching = tasksRoot.launching, app = String(model.AppId).replace(/\\.desktop$/, "")
         if (model.IsStartup) {
@@ -91,14 +90,7 @@ sub("Task.qml", "    Component.onCompleted: {\n", """    Component.onCompleted: 
             delete launching[app]
             lingering = true
         }
-        // a quick app must not cut the animation off: hold it for a second from the click
-        Qt.callLater(() => {
-            task.animateLoading = true
-            if (task.lingering) {
-                lingerTimer.interval = Math.max(0, task.loadingSince + Kirigami.Units.longDuration * 5 - Date.now())
-                lingerTimer.start()
-            }
-        })
+        Qt.callLater(() => { task.animateLoading = true; task.lingering = false })
 """)
 sub("Task.qml", """            opacity: task.loadingAmount
 """, """            readonly property real since: task.loadingSince
