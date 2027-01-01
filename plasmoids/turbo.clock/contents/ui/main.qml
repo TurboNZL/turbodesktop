@@ -98,15 +98,16 @@ PlasmoidItem {
         Layout.maximumHeight: calendarView.Layout.maximumHeight + header.implicitHeight + spacing
         spacing: Kirigami.Units.smallSpacing
 
-        Clock { id: headerClock }
+        Clock { id: headerClock; trackSeconds: root.expanded } // ticks each second only while open
         ColumnLayout {
             id: header
             Layout.leftMargin: Kirigami.Units.largeSpacing
             spacing: 0
             Text {
-                text: Qt.formatTime(headerClock.dateTime, Qt.locale().timeFormat(Locale.ShortFormat))
+                // the locale's short time with seconds put in after the minutes
+                text: Qt.formatTime(headerClock.dateTime, Qt.locale().timeFormat(Locale.ShortFormat).replace("mm", "mm:ss"))
                 color: Kirigami.Theme.highlightColor
-                font { family: "Roboto"; weight: Font.Black; pixelSize: Kirigami.Units.gridUnit * 3 }
+                font { family: "Roboto"; weight: Font.Black; pixelSize: Kirigami.Units.gridUnit * 3; features: { "tnum": 1 } } // digits don't jitter
             }
             Text {
                 text: Qt.formatDate(headerClock.dateTime, Qt.locale().dateFormat(Locale.LongFormat))
