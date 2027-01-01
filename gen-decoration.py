@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Writes the Turbo Expressive window decoration (an Aurorae SVG theme).
-The close button reaches the very top-right corner, so clicking in the corner closes the window."""
-import configparser, os
+The close button reaches the very top-right corner, so clicking in the corner closes the window.
+Aurorae cannot take its title colour from the colour scheme, so light schemes get their own copy: gen-decoration.py light"""
+import configparser, os, sys
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "decoration", "turbo-expressive")
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIGHT = sys.argv[1:] == ["light"]
+NAME = "turbo-expressive" + ("-light" if LIGHT else "")
+OUT = os.path.join(HERE, "decoration", NAME)
 PAD, R, TITLE, BW = 18, 12, 28, 30          # shadow, corner radius, title bar height (Breeze's size), button width
 INSET = 4                                   # button pill inset: its radius R - INSET is concentric with the window corner
 kde = configparser.ConfigParser(strict=False, interpolation=None)
-kde.read(os.path.expanduser("~/.config/kdeglobals"))
+kde.read(os.path.join(HERE, "color-schemes", "TurboExpressivePurpleLight.colors") if LIGHT else os.path.expanduser("~/.config/kdeglobals"))
 def colour(key, default):
     return kde.get("WM", key, fallback=default)
 STYLE = ('<style id="current-color-scheme" type="text/css">.ColorScheme-Background{color:#1d1723}'
@@ -76,7 +80,7 @@ button("close", "M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5", "NegativeText")
 button("minimize", "M-5 2.5L0 -2.5L5 2.5" if False else "M-5 -2L0 3L5 -2", "Highlight")
 button("maximize", "M-5 2L0 -3L5 2", "Highlight")
 button("restore", "M0 -5.5L5.5 0L0 5.5L-5.5 0Z", "Highlight")
-open(os.path.join(OUT, "turbo-expressiverc"), "w").write(f"""[General]
+open(os.path.join(OUT, NAME + "rc"), "w").write(f"""[General]
 TitleAlignment=Center
 TitleVerticalAlignment=Center
 ActiveTextColor={colour("activeforeground", "243,238,248")}
@@ -109,5 +113,5 @@ PaddingBottom={PAD}
 PaddingLeft={PAD}
 PaddingRight={PAD}
 """)
-open(os.path.join(OUT, "metadata.desktop"), "w").write("[Desktop Entry]\nName=Turbo Expressive\nX-KDE-PluginInfo-Name=turbo-expressive\nX-KDE-PluginInfo-License=PolyForm-Noncommercial-1.0.0\n")
+open(os.path.join(OUT, "metadata.desktop"), "w").write(f"[Desktop Entry]\nName=Turbo Expressive{' Light' if LIGHT else ''}\nX-KDE-PluginInfo-Name={NAME}\nX-KDE-PluginInfo-License=PolyForm-Noncommercial-1.0.0\n")
 print("written", OUT)

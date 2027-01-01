@@ -73,7 +73,8 @@ def tabbutton(s):
         bottomLeftRadius: topLeftRadius
         topRightRadius: at >= count - 1 ? outer : after
         bottomRightRadius: topRightRadius
-        color: control.checked ? Qt.darker(Kirigami.Theme.highlightColor, 1.35)
+        // dark tabs deepen the accent; light ones tint it, so their dark text still reads
+        color: control.checked ? (Kirigami.Theme.textColor.hslLightness < 0.5 ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.darker(Kirigami.Theme.highlightColor, 1.35))
              : Qt.alpha(Kirigami.Theme.highlightColor, control.hovered ? 0.3 : 0.15)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
     }""" + s[b:]
