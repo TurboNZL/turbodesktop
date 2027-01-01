@@ -54,18 +54,19 @@ def tabbutton(s):
     a, b = block(s, "background: KSvg.FrameSvgItem {")
     return s[:a] + """background: Rectangle {
         // A joined group, the clock's shape system: full outer ends, and one radius per join read by both
-        // neighbours. It rounds off when the tab on either side of the join is current or hovered.
+        // neighbours.
         readonly property int at: control.T.TabBar.index
         readonly property var bar: control.T.TabBar.tabBar
         readonly property int count: bar ? bar.count : 1
         function lit(i) { const t = bar?.itemAt(i); return !!t && t.hovered }
-        function held(i) { const t = bar?.itemAt(i); return !!t && t.down }
-        // held down, the tab squares up, and so does the neighbour's side of each join
-        property real outer: control.down ? 7 : height / 2
+        // pressed or current, a tab is squared, like the clock while it is open; so is the neighbour's side of each join
+        function squared(i) { const t = bar?.itemAt(i); return !!t && (t.down || t.checked) }
+        readonly property bool square: control.down || control.checked
+        property real outer: square ? 7 : height / 2
         Behavior on outer { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
-        // like the clock: small matching corners at rest, rounding only under the pointer; the current tab is shown by fill
-        property real before: at > 0 && (control.down || held(at - 1)) ? 7 : at > 0 && (control.hovered || lit(at - 1)) ? height / 2 : 5
-        property real after: at < count - 1 && (control.down || held(at + 1)) ? 7 : at < count - 1 && (control.hovered || lit(at + 1)) ? height / 2 : 5
+        // otherwise the clock's small matching corners at rest, rounding under the pointer
+        property real before: at > 0 && (square || squared(at - 1)) ? 7 : at > 0 && (control.hovered || lit(at - 1)) ? height / 2 : 5
+        property real after: at < count - 1 && (square || squared(at + 1)) ? 7 : at < count - 1 && (control.hovered || lit(at + 1)) ? height / 2 : 5
         Behavior on before { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         Behavior on after { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         x: at > 0 ? 1 : 0
