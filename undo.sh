@@ -17,3 +17,7 @@ qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(ca
 kpackagetool6 -t Plasma/Applet -r turbo.kickoff
 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.clock','org.kde.plasma.digitalclock')"
 kpackagetool6 -t Plasma/Applet -r turbo.clock
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library --delete
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme --delete
+qdbus6 org.kde.KWin /KWin reconfigure
+rm -rf "$HOME/.local/share/aurorae/themes/turbo-expressive"

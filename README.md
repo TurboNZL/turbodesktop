@@ -9,6 +9,8 @@ TurboEngine's **Expressive** style (Material 3 Expressive) on KDE Plasma 6. Colo
 | Widget style: right-click menus, buttons, checkboxes, sliders, wavy progress | `menu-style/` | `cmake -S menu-style -B build && cmake --build build` |
 | Launcher: KDE's own with an animated highlight and tab pill (GPL-2.0-or-later) | `plasmoids/turbo.kickoff/` | `kpackagetool6 -t Plasma/Applet -i plasmoids/turbo.kickoff`, then `swap-launcher.js` |
 | Icon theme: flat app icons (`app_icons.py`), folders, toolbar and tray | `icons/` | `python3 gen-icons.py <@material-symbols/svg-400>/rounded` |
+| Window decoration: rounded, corner click closes | `decoration/` | `python3 gen-decoration.py`, copy to `~/.local/share/aurorae/themes/` |
+| Clock widget | `plasmoids/turbo.clock/` | `kpackagetool6 -t Plasma/Applet -i plasmoids/turbo.clock` |
 | VRAM tray icon (NVIDIA) | `vram-tray/` | copy to `~/.local/bin/` |
 
 Install by copying to `~/.local/share/{color-schemes,plasma/desktoptheme,icons}` and `build/plugins/styles/` to
