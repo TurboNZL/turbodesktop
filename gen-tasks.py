@@ -32,7 +32,7 @@ sub("Task.qml", """    KSvg.FrameSvgItem {
 """, """    Rectangle {
         anchors.fill: frame
         anchors.margins: 1
-        visible: !task.model.IsStartup // the loading shape takes its place
+        opacity: 1 - task.loadingAmount // the loading shape takes its place
         readonly property string look: frame.basePrefix
         radius: frame.isHovered ? Math.min(width, height) / 2 : 12
         color: look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
@@ -53,6 +53,38 @@ sub("main.qml", "PlasmaComponents3.BusyIndicator {}", "MorphSpinner {}")
 sub("Task.qml", """            height: width
             active: task.model.IsStartup""", """            height: width
             z: -1
-            scale: 1.15
-            active: task.model.IsStartup""")
+            opacity: task.loadingAmount
+            scale: 0.5 + 0.65 * task.loadingAmount
+            active: task.loadingAmount > 0""")
+# Cross-fade between loading and resting. The task list swaps in a new item at each stage of a launch
+# (pinned, starting, window): the starting item shows the shape at once, as a circle where the hover circle
+# was, and the window's item takes over the same shape mid-morph and fades it out.
+sub("main.qml", "PlasmoidItem {\n    id: tasks\n", "PlasmoidItem {\n    id: tasks\n\n    property var launching: ({})\n")
+sub("Task.qml", "    id: task\n", """    id: task
+
+    property bool animateLoading: false
+    property bool lingering: false
+    property real loadingSince: 0
+    property real loadingAmount: model.IsStartup || lingering ? 1 : 0
+    Behavior on loadingAmount {
+        enabled: task.animateLoading
+        NumberAnimation { duration: Kirigami.Units.longDuration * 1.5; easing.type: Easing.OutCubic }
+    }
+""")
+sub("Task.qml", "    Component.onCompleted: {\n", """    Component.onCompleted: {
+        const launching = tasksRoot.launching, app = String(model.AppId).replace(/\\.desktop$/, "")
+        if (model.IsStartup) {
+            launching[app] = loadingSince = Date.now()
+        } else if (model.IsWindow && Date.now() - (launching[app] ?? 0) < 30000) {
+            loadingSince = launching[app]
+            delete launching[app]
+            lingering = true
+        }
+        Qt.callLater(() => { task.animateLoading = true; task.lingering = false })
+""")
+sub("Task.qml", """            opacity: task.loadingAmount
+""", """            readonly property real since: task.loadingSince
+            opacity: task.loadingAmount
+""")
+sub("Task.qml", "            scale: 0.5 + 0.65 * task.loadingAmount\n", "            scale: 1.15\n")
 print("written", out)

@@ -21,6 +21,15 @@ import org.kde.plasma.plasmoid
 PlasmaCore.ToolTipArea {
     id: task
 
+    property bool animateLoading: false
+    property bool lingering: false
+    property real loadingSince: 0
+    property real loadingAmount: model.IsStartup || lingering ? 1 : 0
+    Behavior on loadingAmount {
+        enabled: task.animateLoading
+        NumberAnimation { duration: Kirigami.Units.longDuration * 1.5; easing.type: Easing.OutCubic }
+    }
+
     activeFocusOnTab: true
 
     // To achieve a bottom-to-top layout on vertical panels, the task manager
@@ -457,7 +466,7 @@ PlasmaCore.ToolTipArea {
     Rectangle {
         anchors.fill: frame
         anchors.margins: 1
-        visible: !task.model.IsStartup // the loading shape takes its place
+        opacity: 1 - task.loadingAmount // the loading shape takes its place
         readonly property string look: frame.basePrefix
         radius: frame.isHovered ? Math.min(width, height) / 2 : 12
         color: look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
@@ -611,8 +620,10 @@ PlasmaCore.ToolTipArea {
             width: Math.min(parent.width, parent.height)
             height: width
             z: -1
+            readonly property real since: task.loadingSince
+            opacity: task.loadingAmount
             scale: 1.15
-            active: task.model.IsStartup
+            active: task.loadingAmount > 0
             sourceComponent: busyIndicator
         }
     }
@@ -690,6 +701,15 @@ PlasmaCore.ToolTipArea {
     ]
 
     Component.onCompleted: {
+        const launching = tasksRoot.launching, app = String(model.AppId).replace(/\.desktop$/, "")
+        if (model.IsStartup) {
+            launching[app] = loadingSince = Date.now()
+        } else if (model.IsWindow && Date.now() - (launching[app] ?? 0) < 30000) {
+            loadingSince = launching[app]
+            delete launching[app]
+            lingering = true
+        }
+        Qt.callLater(() => { task.animateLoading = true; task.lingering = false })
         if (!inPopup && model.IsWindow) {
             const component = Qt.createComponent("GroupExpanderOverlay.qml");
             component.createObject(task);
