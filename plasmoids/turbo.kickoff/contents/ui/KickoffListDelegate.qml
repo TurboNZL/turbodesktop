@@ -24,13 +24,14 @@ AbstractKickoffItemDelegate {
 
     property bool compact: Kirigami.Settings.tabletMode ? false : Plasmoid.configuration.compactMode
 
-    leftPadding: KickoffSingleton.listItemMetrics.margins.left
+    // app rows are taller and inset, so the whole icon sits inside the pill-shaped highlight
+    leftPadding: KickoffSingleton.listItemMetrics.margins.left + (isCategoryListItem ? 0 : Kirigami.Units.mediumSpacing)
         + (mirrored ? KickoffSingleton.fontMetrics.descent : 0)
     rightPadding: KickoffSingleton.listItemMetrics.margins.right
         + (!mirrored ? KickoffSingleton.fontMetrics.descent : 0)
     // Otherwise it's *too* compact :)
-    topPadding: compact && !isCategoryListItem ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
-    bottomPadding: compact && !isCategoryListItem ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
+    topPadding: isCategoryListItem ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
+    bottomPadding: isCategoryListItem ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
 
     icon.width: compact || root.isCategoryListItem ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.medium
     icon.height: compact || root.isCategoryListItem ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.medium

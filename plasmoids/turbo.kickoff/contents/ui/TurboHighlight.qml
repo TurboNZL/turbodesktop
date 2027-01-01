@@ -28,7 +28,7 @@ Item {
     Rectangle {
         id: shape
         anchors.fill: parent
-        anchors.margins: 1
+        anchors.margins: root.tile ? 1 : 0
         radius: root.pressed ? root.startRadius : root.restRadius
         color: Kirigami.Theme.highlightColor
         opacity: root.pressed ? 0.46 : root.active ? 0.32 : 0.2

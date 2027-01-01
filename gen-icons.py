@@ -62,7 +62,13 @@ def mono(context, table, cls="Text"):
     taken = {n for k in APPS for n in k.split()}
     for line in table.strip().splitlines():
         g, names = line.split(":")
-        names = [n for n in names.split() if context == "apps" or n not in taken or n.startswith("preferences-system")]
+        every = names.split()
+        names = [n for n in every if context == "apps" or n not in taken or n.startswith("preferences-system")]
+        split = [n + "-symbolic" for n in every if n not in names]
+        if split:
+            save(context, " ".join(split), placed(cls, g.strip(), 4, 4, 56))
+        if not names:
+            continue
         save(context, " ".join(names + [n + "-symbolic" for n in names if not n.endswith("-symbolic")]), placed(cls, g.strip(), 4, 4, 56))
 
 mono("actions", """
