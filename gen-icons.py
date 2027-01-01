@@ -4,6 +4,10 @@ Usage: gen-icons.py <.../@material-symbols/svg-400/package/rounded>
 Colours follow the KDE scheme. Anything not drawn here (app brands included) comes from Breeze Dark."""
 import os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+from app_icons import APPS
+
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons", "turbo-expressive")
 STYLE = ('<style id="current-color-scheme" type="text/css">.ColorScheme-Text{color:#f3eef8}.ColorScheme-Highlight{color:#a855f7}'
@@ -49,8 +53,9 @@ for names, emblem in [
 save("places", "user-trash", placed("Highlight", "delete-fill", 4, 4, 56))
 save("places", "user-trash-full", placed("Highlight", "delete_sweep-fill", 4, 4, 56))
 
-# ---- apps keep KDE's own icons; only our own programs get one here ----
-save("apps", "vram-monitor vram-tray", placed("Highlight", "memory-fill", 2, 2, 60))
+# ---- apps: our own flat drawings (app_icons.py); other programs keep their own ----
+for names, body in APPS.items():
+    save("apps", names, body)
 
 # ---- monochrome actions, status, devices ----
 def mono(context, table, cls="Text"):
