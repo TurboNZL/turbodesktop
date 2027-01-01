@@ -56,6 +56,9 @@ def chevron(name, turn, x):
             f'<path class="ColorScheme-Text" fill="currentColor" transform="rotate({turn} 11 11)" '
             f'd="M5.1 14.700L3.300 12.900L11 5.200L18.700 12.900L16.900 14.700L11 8.800Z"/></g>')
 save("widgets/arrows", "".join(chevron(n, a, i * 30) for i, (n, a) in enumerate([("up", 0), ("right", 90), ("down", 180), ("left", 270)])))
+# the panel marks an open widget with a line from widgets/tabbar; ours is invisible (the widgets show it themselves)
+save("widgets/tabbar", "".join(frame(e + "-active-tab", 6, "Highlight", 0, i * 60) + margins(e + "-active-tab", 6)
+     for i, e in enumerate(("north", "south", "east", "west"))))
 # Material 3 Expressive slider (thick track, thin bar handle), switch and scrollbar for Plasma's popups
 def shape(name, w, h, cls, opacity=1.0, i=0):
     r = min(w, h) / 2

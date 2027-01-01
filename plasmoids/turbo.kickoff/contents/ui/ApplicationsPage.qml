@@ -211,8 +211,8 @@ BasePage {
                 } else if (root.sideBarItem.currentIndex === 1
                     && stackView.currentItem.objectName !== stackView.preferredAllAppsViewObjectName) {
                     stackView.replace(stackView.preferredAllAppsViewComponent)
-                } else if (root.sideBarItem.currentIndex > 1
-                    && stackView.currentItem.objectName !== stackView.preferredAppsViewObjectName) {
+                } else if (root.sideBarItem.currentIndex > 1) {
+                    // also between two categories: a fresh page, so the switch animates
                     stackView.replace(stackView.preferredAppsViewComponent)
                 }
             }

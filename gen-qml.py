@@ -47,29 +47,34 @@ shutil.copy(os.path.join(HERE, "qml-extra", "SliderTrack.qml"), os.path.join(OUT
 
 def tabbar(s):
     a, b = block(s, "highlight: KSvg.FrameSvgItem {")
-    return s[:a] + """highlight: Item {
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-                radius: height / 2
-                color: Kirigami.Theme.highlightColor
-                opacity: 0.3
-            }
-        }""" + s[b:]
+    return s[:a] + "highlight: Item {}" + s[b:]
 edit("TabBar.qml", tabbar)
 
 def tabbutton(s):
     a, b = block(s, "background: KSvg.FrameSvgItem {")
-    return s[:a] + """background: Item {
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 2
-            radius: height / 2
-            color: Kirigami.Theme.highlightColor
-            // in a bar the sliding pill marks the current tab; this is then only the hover
-            opacity: control.checked && !control.ListView.view?.highlightItem ? 0.3 : control.hovered && !control.checked ? 0.12 : 0
-            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-        }
+    return s[:a] + """background: Rectangle {
+        // A joined group, the clock's shape system: full outer ends, and one radius per join read by both
+        // neighbours. It rounds off when the tab on either side of the join is current or hovered.
+        readonly property int at: control.T.TabBar.index
+        readonly property var bar: control.T.TabBar.tabBar
+        readonly property int count: bar ? bar.count : 1
+        function lit(i) { const t = bar?.itemAt(i); return !!t && (t.checked || t.hovered) }
+        readonly property real outer: height / 2
+        property real before: at > 0 && (control.checked || control.hovered || lit(at - 1)) ? height / 2 : 6
+        property real after: at < count - 1 && (control.checked || control.hovered || lit(at + 1)) ? height / 2 : 6
+        Behavior on before { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        Behavior on after { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        x: at > 0 ? 1 : 0
+        width: control.width - x - (at < count - 1 ? 1 : 0)
+        y: control.topInset
+        height: control.height - control.topInset - control.bottomInset
+        topLeftRadius: at <= 0 ? outer : before
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: at >= count - 1 ? outer : after
+        bottomRightRadius: topRightRadius
+        color: control.checked ? Qt.darker(Kirigami.Theme.highlightColor, 1.35)
+             : Qt.alpha(Kirigami.Theme.highlightColor, control.hovered ? 0.3 : 0.15)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
     }""" + s[b:]
 def tabbutton_padding(s):
     s = tabbutton(s)
@@ -77,4 +82,17 @@ def tabbutton_padding(s):
         s = sub(s, f"{side}Padding: (background as KSvg.FrameSvgItem)?.margins.{side} ?? undefined", f"{side}Padding: {v}")
     return s
 edit("TabButton.qml", tabbutton_padding)
+# KDE's desktop controls (System Settings and other QML apps): list highlights become pills
+DESK_SRC, DESK = "/usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/desktop", os.path.join(HERE, "qml", "org", "kde", "desktop")
+shutil.copytree(DESK_SRC, DESK)
+for d, _, files in os.walk(DESK):
+    if "qmldir" in files:
+        p = os.path.join(d, "qmldir")
+        s = re.sub(r"^prefer .*\n", "", open(p).read(), flags=re.M)
+        open(p, "w").write(s)
+p = os.path.join(DESK, "private", "DefaultListItemBackground.qml")
+s = sub(open(p).read(), "radius: background.hasInset ? Kirigami.Units.cornerRadius : 0", "radius: background.hasInset ? Math.min(height / 2, 20) : 0")
+# a soft pill like Dolphin's sidebar, so a purple icon still shows on the selected row
+s = sub(s, "readonly property color highlightColor: Kirigami.Theme.highlightColor", "readonly property color highlightColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.36)")
+open(p, "w").write(s)
 print("written", OUT)

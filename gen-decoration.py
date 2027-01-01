@@ -99,6 +99,7 @@ TitleEdgeRightMaximized=0
 TitleBorderLeft=8
 TitleBorderRight=8
 ButtonWidth={BW}
+ButtonWidthMenu=18
 ButtonHeight={TITLE}
 ButtonSpacing=0
 ButtonMarginTop=0

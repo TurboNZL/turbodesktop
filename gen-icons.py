@@ -194,6 +194,63 @@ computer-fill: compass
 """)
 
 
+# ---- System Settings pages: flat purple, like the other KDE apps. Their "-symbolic" tray versions stay white ----
+KCM = """
+mouse: preferences-desktop-mouse
+keyboard: preferences-desktop-keyboard
+keyboard_command_key: preferences-desktop-keyboard-shortcut preferences-web-browser-shortcuts
+touchpad_mouse: preferences-desktop-touchpad
+touch_app: preferences-desktop-touchscreen
+draw: preferences-desktop-tablet
+sports_esports: preferences-desktop-gaming
+volume_up: preferences-desktop-sound
+desktop_windows: preferences-desktop-display preferences-desktop-display-randr
+palette: preferences-desktop-display-color preferences-desktop-color
+accessibility_new: preferences-desktop-accessibility
+bluetooth: preferences-system-bluetooth
+print: preferences-devices-printer
+bolt: preferences-desktop-thunderbolt
+format_paint: preferences-desktop-theme-global preferences-desktop-plasma-theme
+widgets: preferences-desktop-theme-applications
+web_asset: preferences-desktop-theme-windowdecorations preferences-system-windows
+category: preferences-desktop-icons
+arrow_selector_tool: preferences-desktop-cursors
+text_fields: preferences-desktop-font
+font_download: preferences-desktop-font-installer
+wallpaper: preferences-desktop-wallpaper
+rocket_launch: preferences-system-splash
+login: preferences-system-login
+animation: preferences-desktop-animations
+flare: preferences-desktop-effects
+tab: preferences-system-tabbox
+ads_click: preferences-system-windows-actions
+grid_view: preferences-desktop-virtual
+space_dashboard: preferences-desktop-activities
+search: preferences-desktop-baloo plasma-search
+language: preferences-desktop-locale
+schedule: preferences-system-time
+group: preferences-system-users
+key: preferences-desktop-user-password
+apps: preferences-desktop-default-applications
+file_present: preferences-desktop-filetype-association
+notifications: preferences-desktop-notification preferences-desktop-notification-bell
+battery_charging_full: preferences-system-power-management
+lan: preferences-system-network preferences-system-network-connection
+vpn_lock: preferences-system-network-proxy
+security: preferences-security-firewall
+feedback: preferences-desktop-feedback
+settings_power: preferences-system-session-services
+hard_drive: preferences-smart-status
+tune: preferences-desktop
+"""
+for line in KCM.strip().splitlines():
+    g, names = line.split(": ")
+    try:
+        body = placed("Highlight", g + "-fill", 4, 4, 56)
+    except (OSError, KeyError):
+        body = placed("Highlight", g, 4, 4, 56)
+    save("apps", names, body)
+
 # ---- drawn by hand, to weigh the same as the solid glyphs around them ----
 def line(d, w=7):
     return (f'<path class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="{w}" '

@@ -75,17 +75,7 @@ PlasmaExtras.PlasmoidHeading {
             highlightRangeMode: ListView.ApplyRange
             preferredHighlightBegin: tabBar.tabWidth
             preferredHighlightEnd: width - tabBar.tabWidth
-            highlight: Item {
-                anchors.top: tabBarListView.contentItem.top
-                anchors.bottom: tabBarListView.contentItem.bottom
-                Rectangle { // a pill that slides between the tabs; paint only, so it cannot change the footer's size
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    radius: height / 2
-                    color: Kirigami.Theme.highlightColor
-                    opacity: 0.3
-                }
-            }
+            highlight: Item {} // each tab draws its own piece of the group (TabButton)
             keyNavigationEnabled: false
         }
 
@@ -100,6 +90,9 @@ PlasmaExtras.PlasmoidHeading {
             anchors.bottom: tabBarListView.contentItem.bottom
             anchors.topMargin: -root.topPadding
             anchors.bottomMargin: -root.bottomPadding
+            // the pill is one size for hover and current; the button stays full height to click
+            topInset: root.topPadding
+            bottomInset: root.bottomPadding
             icon.width: Kirigami.Units.iconSizes.smallMedium
             icon.height: Kirigami.Units.iconSizes.smallMedium
             icon.name: "applications-all-symbolic"
@@ -119,6 +112,9 @@ PlasmaExtras.PlasmoidHeading {
             anchors.bottom: tabBarListView.contentItem.bottom
             anchors.topMargin: -root.topPadding
             anchors.bottomMargin: -root.bottomPadding
+            // the pill is one size for hover and current; the button stays full height to click
+            topInset: root.topPadding
+            bottomInset: root.bottomPadding
             icon.width: Kirigami.Units.iconSizes.smallMedium
             icon.height: Kirigami.Units.iconSizes.smallMedium
             icon.name: "compass"

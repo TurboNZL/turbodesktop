@@ -271,6 +271,15 @@ public:
         QProxyStyle::drawPrimitive(e, o, p, w);
     }
     void drawControl(ControlElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
+        if (const auto *b = qstyleoption_cast<const QStyleOptionButton *>(o); e == CE_PushButtonBevel && b) {
+            proxy()->drawPrimitive(PE_PanelButtonCommand, b, p, w);
+            if (b->features & QStyleOptionButton::HasMenu) {
+                QStyleOptionButton arrow = *b;
+                arrow.rect = QRect(b->rect.right() - 16, b->rect.center().y() - 5, 10, 10);
+                proxy()->drawPrimitive(PE_IndicatorArrowDown, &arrow, p, w);
+            }
+            return;
+        }
         if (e == CE_PushButtonLabel) { // Expressive buttons are set heavier than body text
             p->save();
             QFont f = p->font(); f.setStyleName(QString()); f.setWeight(QFont::DemiBold); p->setFont(f);
@@ -412,7 +421,7 @@ public:
             if (s->maximum > s->minimum) p->fillPath(box(r, thick / 2, thick / 2), colour);
             p->restore(); return;
         }
-        if (c != CC_Slider || !s || (s->subControls & SC_SliderTickmarks && s->tickPosition != QSlider::NoTicks)) { QProxyStyle::drawComplexControl(c, o, p, w); return; }
+        if (c != CC_Slider || !s) { QProxyStyle::drawComplexControl(c, o, p, w); return; }
         const QRectF groove = subControlRect(c, s, SC_SliderGroove, w), knob = subControlRect(c, s, SC_SliderHandle, w);
         const bool horizontal = s->orientation == Qt::Horizontal, on = s->state & State_Enabled, held = (s->state & State_Sunken) && (s->activeSubControls & SC_SliderHandle);
         p->save(); p->setRenderHint(QPainter::Antialiasing); p->setOpacity(on ? 1 : 0.4);
@@ -438,6 +447,18 @@ public:
         const double dot = s->upsideDown ? from + 6 : to - 6; // stop dot at the empty end
         if (std::abs(mid - dot) > 12)
             p->setPen(Qt::NoPen), p->setBrush(accent), p->drawEllipse(horizontal ? QPointF(dot, across) : QPointF(across, dot), 2, 2);
+        if (s->tickPosition != QSlider::NoTicks && s->maximum > s->minimum) { // stepped slider: a dot per step
+            const int step = s->tickInterval > 0 ? s->tickInterval : std::max(1, s->singleStep);
+            const int count = (s->maximum - s->minimum) / step;
+            if (count <= 40) for (int i = 0; i <= count; ++i) {
+                const double f = double(i * step) / (s->maximum - s->minimum);
+                const double x = from + 6 + (s->upsideDown ? 1 - f : f) * (to - from - 12);
+                if (std::abs(mid - x) <= gapAt + 2) continue;
+                p->setPen(Qt::NoPen);
+                p->setBrush((x < mid) != s->upsideDown ? s->palette.color(QPalette::HighlightedText) : accent);
+                p->drawEllipse(horizontal ? QPointF(x, across) : QPointF(across, x), 2, 2);
+            }
+        }
         const double width = held ? 2 : 4, height = std::min(28.0, double(horizontal ? s->rect.height() : s->rect.width()));
         const QRectF bar = horizontal ? QRectF(mid - width / 2, across - height / 2, width, height) : QRectF(across - height / 2, mid - width / 2, height, width);
         p->fillPath(box(bar, width / 2, width / 2), accent);
