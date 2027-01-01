@@ -5,7 +5,7 @@ import json, os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plasma-theme", "turbo-expressive")
 STYLE = ('<style id="current-color-scheme" type="text/css">.ColorScheme-Background{color:#1d1723}'
          '.ColorScheme-Text{color:#f3eef8}.ColorScheme-Highlight{color:#a855f7}.ColorScheme-ViewBackground{color:#120e15}'
-         '.ColorScheme-ButtonBackground{color:#2b2334}</style>')
+         '.ColorScheme-ButtonBackground{color:#2b2334}.ColorScheme-NeutralText{color:#f59e4b}</style>')
 
 def frame(prefix, r, cls, opacity=1.0, y=0, stroke=None):
     """nine pieces of a rounded rectangle, corners r x r"""
@@ -45,6 +45,9 @@ save("widgets/viewitem", "".join(frame(n, 14, "Highlight", o, i * 60) + margins(
      for i, (n, o) in enumerate([("normal", 0), ("hover", 0.18), ("selected", 0.34), ("selected+hover", 0.44)])))
 save("widgets/lineedit", "".join(frame(n, 16, "ButtonBackground", 1, i * 60, s) + margins(n, 8)
      for i, (n, s) in enumerate([("base", None), ("hover", None), ("focus", "Highlight")])))
+save("widgets/panel-background", frame("", 22, "Background", 0.94) + frame("mask", 22, "Background", 1, 80) + margins("", 4))
+save("widgets/tasks", "".join(frame(n, 14, c, o, i * 60) + margins(n, 5) for i, (n, c, o) in enumerate([
+    ("normal", "Text", 0.07), ("hover", "Highlight", 0.28), ("focus", "Highlight", 0.48), ("minimized", "Text", 0.03), ("attention", "NeutralText", 0.5)])))
 json.dump({"KPlugin": {"Id": "turbo-expressive", "Name": "Turbo Expressive", "Version": "0.1",
                        "License": "PolyForm-Noncommercial-1.0.0"}, "X-Plasma-API-Minimum-Version": "6.0"},
           open(os.path.join(OUT, "metadata.json"), "w"), indent=4)

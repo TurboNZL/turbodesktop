@@ -4,10 +4,25 @@
 #include <QStylePlugin>
 #include <cmath>
 
+using namespace Qt::StringLiterals;
+
 namespace {
 constexpr int pad = 8, outerR = 24, endR = 16, midR = 6, itemH = 40, gap = 2;
 // Motion is paint-only, so clicks and keys work from the first frame.
-constexpr double openMs = 140, staggerMs = 7, maxStaggerMs = 49, itemMs = 110, hoverMs = 80;
+// These are at the default of System Settings' animation slider, which scales them (all the way = instant).
+constexpr double openMs = 280, staggerMs = 18, maxStaggerMs = 144, itemMs = 220, hoverMs = 150;
+double speed() {
+    static QElapsedTimer age;
+    static double factor = 1;
+    if (!age.isValid() || age.elapsed() > 1000) {
+        age.restart();
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QVariant v = QSettings(dir + u"/kdeglobals", QSettings::IniFormat).value(u"KDE/AnimationDurationFactor");
+        if (!v.isValid()) v = QSettings(dir + u"/kdedefaults/kdeglobals", QSettings::IniFormat).value(u"KDE/AnimationDurationFactor");
+        factor = v.isValid() ? std::max(0.0, v.toDouble()) : 1.0;
+    }
+    return std::max(factor, 0.001);
+}
 
 // oklch -> sRGB, as the CSS does it from the accent's hue
 QColor oklch(double L, double C, double hue) {
@@ -57,7 +72,7 @@ public:
         timer.setInterval(3); // fast enough for a 320 Hz screen
         connect(&timer, &QTimer::timeout, this, [this] {
             menu->update();
-            if (!menu->isVisible() || (sinceOpen.elapsed() > openMs + maxStaggerMs + itemMs && sinceHover.elapsed() > hoverMs + 20)) timer.stop();
+            if (!menu->isVisible() || (sinceOpen.elapsed() > (openMs + maxStaggerMs + itemMs) * speed() && sinceHover.elapsed() > (hoverMs + 20) * speed())) timer.stop();
         });
         m->installEventFilter(this);
         sinceOpen.start();
@@ -67,8 +82,8 @@ public:
         if (e->type() == QEvent::Show) { sinceOpen.restart(); rows.clear(); timer.start(); }
         return false;
     }
-    double open() const { return sinceOpen.elapsed() / openMs; }
-    double item(int index) const { return (sinceOpen.elapsed() - std::min(index * staggerMs, maxStaggerMs)) / itemMs; }
+    double open() const { return sinceOpen.elapsed() / (openMs * speed()); }
+    double item(int index) const { return (sinceOpen.elapsed() / speed() - std::min(index * staggerMs, maxStaggerMs)) / itemMs; }
     double hover(const QAction *a, bool hot) {
         Row &r = rows[a];
         const qint64 now = sinceOpen.elapsed();
@@ -78,7 +93,7 @@ public:
 private:
     struct Row {
         bool hot = false; double from = 0; qint64 at = 0;
-        double value(qint64 now) const { return from + ((hot ? 1.0 : 0.0) - from) * easeOut((now - at) / hoverMs); }
+        double value(qint64 now) const { return from + ((hot ? 1.0 : 0.0) - from) * easeOut((now - at) / (hoverMs * speed())); }
     };
     QMenu *menu;
     QTimer timer;
@@ -112,6 +127,13 @@ public:
             m->setAttribute(Qt::WA_TranslucentBackground);
             if (!motionOf(m)) new Motion(m);
         }
+        if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QSlider *>(w)) w->setAttribute(Qt::WA_Hover);
+        if (auto *bar = qobject_cast<QProgressBar *>(w); bar && !bar->findChild<QTimer *>(u"turbo-wave"_s, Qt::FindDirectChildrenOnly)) {
+            auto *t = new QTimer(bar);
+            t->setObjectName(u"turbo-wave"_s);
+            connect(t, &QTimer::timeout, bar, [bar] { if (bar->isVisible() && bar->value() > bar->minimum() && bar->value() < bar->maximum()) bar->update(); });
+            t->start(8);
+        }
     }
     int pixelMetric(PixelMetric m, const QStyleOption *o, const QWidget *w) const override {
         if (m == PM_MenuHMargin || m == PM_MenuVMargin) return pad;
@@ -129,6 +151,43 @@ public:
     }
     void drawPrimitive(PrimitiveElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
         if (e == PE_FrameMenu) return;
+        const bool on = o->state & State_Enabled, hot = on && (o->state & State_MouseOver), down = o->state & State_Sunken, checked = o->state & State_On;
+        const QColor accent = o->palette.color(QPalette::Highlight);
+        if (e == PE_PanelButtonCommand) {
+            const auto *b = qstyleoption_cast<const QStyleOptionButton *>(o);
+            const bool flat = b && (b->features & QStyleOptionButton::Flat);
+            const bool primary = checked || (b && (b->features & QStyleOptionButton::DefaultButton));
+            if (flat && !hot && !down && !checked) return;
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            QColor bg = surface(o->palette, 3);
+            if (primary) bg = blend(bg, accent, 0.45);
+            if (hot) bg = blend(bg, accent, 0.2);
+            const QRectF r = QRectF(o->rect).adjusted(1, 1, -1, -1);
+            const double radius = down || checked ? std::min(12.0, r.height() / 2) : r.height() / 2; // round, squares off when pressed
+            p->setOpacity(on ? 1 : 0.4);
+            p->fillPath(box(r, radius, radius), bg);
+            if (o->state & State_HasFocus && o->state & State_KeyboardFocusChange) p->strokePath(box(r, radius, radius), QPen(accent, 2));
+            p->restore(); return;
+        }
+        if (e == PE_IndicatorCheckBox || e == PE_IndicatorRadioButton) {
+            const bool radio = e == PE_IndicatorRadioButton, partial = o->state & State_NoChange;
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            p->setOpacity(on ? 1 : 0.4);
+            const double side = std::min(o->rect.width(), o->rect.height()) - 2;
+            QRectF r(0, 0, side, side); r.moveCenter(QRectF(o->rect).center());
+            const QColor edge = hot || checked || partial ? accent : blend(o->palette.color(QPalette::Window), o->palette.color(QPalette::WindowText), 0.55);
+            const double radius = radio ? side / 2 : 5;
+            if (!radio && (checked || partial)) p->fillPath(box(r, radius, radius), accent);
+            else p->strokePath(box(r.adjusted(1, 1, -1, -1), radius - 1, radius - 1), QPen(edge, 2));
+            if (radio && checked) { p->setPen(Qt::NoPen); p->setBrush(accent); p->drawEllipse(r.center(), side * 0.27, side * 0.27); }
+            if (!radio && (checked || partial)) {
+                p->setPen(QPen(o->palette.color(QPalette::HighlightedText), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                const QPointF c = r.center(); const double k = side / 18;
+                if (partial) p->drawLine(c + QPointF(-4 * k, 0), c + QPointF(4 * k, 0));
+                else p->drawPolyline(QPolygonF{c + QPointF(-4.5 * k, 0), c + QPointF(-1.5 * k, 3 * k), c + QPointF(4.5 * k, -3.5 * k)});
+            }
+            p->restore(); return;
+        }
         if (e == PE_PanelMenu) {
             p->save(); p->setRenderHint(QPainter::Antialiasing);
             unfold(p, w);
@@ -140,6 +199,26 @@ public:
     void drawControl(ControlElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (e == CE_MenuEmptyArea) return;
+        if (const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(o);
+            bar && (e == CE_ProgressBar || e == CE_ProgressBarGroove || e == CE_ProgressBarContents) && !bar->textVisible && (o->state & State_Horizontal) && bar->maximum > bar->minimum) {
+            if (e == CE_ProgressBarGroove) return; // drawn with the contents, so the two never overlap
+            // Breeze draws CE_ProgressBar without calling back into us, so take that one too
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            const QRectF r = QRectF(o->rect);
+            const double t = double(bar->progress - bar->minimum) / (bar->maximum - bar->minimum);
+            const bool rtl = (o->direction == Qt::RightToLeft) != bar->invertedAppearance;
+            if (rtl) { p->translate(2 * r.center().x(), 0); p->scale(-1, 1); }
+            const double y = r.center().y(), left = r.left() + 2, right = r.right() - 2, end = left + (right - left) * std::clamp(t, 0.0, 1.0);
+            const double amp = t >= 1 ? 0 : std::min(3.0, r.height() / 2 - 2);
+            static QElapsedTimer clock; if (!clock.isValid()) clock.start();
+            const double phase = std::fmod(clock.elapsed() / 1000.0 * 2 * M_PI * 1.2, 2 * M_PI);
+            QPainterPath wave;
+            wave.moveTo(left, y + amp * std::sin(-phase));
+            for (double x = left + 1; x <= end; x += 1) wave.lineTo(x, y + amp * std::sin((x - left) / 24.0 * 2 * M_PI - phase));
+            if (end + 8 < right) p->strokePath([&] { QPainterPath q; q.moveTo(end + 8, y); q.lineTo(right, y); return q; }(), QPen(surface(o->palette, 3), 4, Qt::SolidLine, Qt::RoundCap));
+            if (end > left) p->strokePath(wave, QPen(o->palette.color(QPalette::Highlight), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p->restore(); return;
+        }
         if (e != CE_MenuItem || !i) { QProxyStyle::drawControl(e, o, p, w); return; }
         p->save(); p->setRenderHint(QPainter::Antialiasing);
         unfold(p, w);
@@ -207,6 +286,31 @@ public:
             p->setPen(QPen(ink, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             p->drawPolyline(QPolygonF{c + QPointF(-2 * d, -4), c + QPointF(2 * d, 0), c + QPointF(-2 * d, 4)});
         }
+        p->restore();
+    }
+    void drawComplexControl(ComplexControl c, const QStyleOptionComplex *o, QPainter *p, const QWidget *w) const override {
+        const auto *s = qstyleoption_cast<const QStyleOptionSlider *>(o);
+        if (c != CC_Slider || !s || (s->subControls & SC_SliderTickmarks && s->tickPosition != QSlider::NoTicks)) { QProxyStyle::drawComplexControl(c, o, p, w); return; }
+        const QRectF groove = subControlRect(c, s, SC_SliderGroove, w), knob = subControlRect(c, s, SC_SliderHandle, w);
+        const bool horizontal = s->orientation == Qt::Horizontal, on = s->state & State_Enabled, held = (s->state & State_Sunken) && (s->activeSubControls & SC_SliderHandle);
+        p->save(); p->setRenderHint(QPainter::Antialiasing); p->setOpacity(on ? 1 : 0.4);
+        // work along one axis, then turn it for vertical sliders
+        const double from = horizontal ? groove.left() : groove.top(), to = horizontal ? groove.right() : groove.bottom();
+        const double mid = horizontal ? knob.center().x() : knob.center().y(), across = horizontal ? groove.center().y() : groove.center().x();
+        const double thick = std::min(12.0, (horizontal ? s->rect.height() : s->rect.width()) - 8.0);
+        auto part = [&](double a, double b, const QColor &colour) {
+            if (b - a < 2) return;
+            const QRectF r = horizontal ? QRectF(a, across - thick / 2, b - a, thick) : QRectF(across - thick / 2, a, thick, b - a);
+            const double radius = std::min(thick, b - a) / 2;
+            p->fillPath(box(r, radius, radius), colour);
+        };
+        const double gapAt = 7;
+        const QColor accent = s->palette.color(QPalette::Highlight), rest = surface(s->palette, 3);
+        part(from, mid - gapAt, s->upsideDown ? rest : accent);
+        part(mid + gapAt, to, s->upsideDown ? accent : rest);
+        const double width = held ? 2 : 4, height = std::min(28.0, double(horizontal ? s->rect.height() : s->rect.width()));
+        const QRectF bar = horizontal ? QRectF(mid - width / 2, across - height / 2, width, height) : QRectF(across - height / 2, mid - width / 2, height, width);
+        p->fillPath(box(bar, width / 2, width / 2), accent);
         p->restore();
     }
 private:

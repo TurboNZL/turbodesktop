@@ -8,3 +8,5 @@ set_target_properties(turboexpressive PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECT
 target_link_libraries(turboexpressive PRIVATE Qt6::Widgets)
 add_executable(preview preview.cpp)
 target_link_libraries(preview PRIVATE Qt6::Widgets)
+add_executable(gallery gallery.cpp)
+target_link_libraries(gallery PRIVATE Qt6::Widgets)
