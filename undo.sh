@@ -6,3 +6,5 @@ rm -f "$HOME"/.local/share/color-schemes/TurboExpressive*.colors
 plasma-apply-desktoptheme kubuntu-dark
 kwriteconfig6 --file plasmarc --group Theme --key name --delete
 rm -rf "$HOME/.local/share/plasma/desktoptheme/turbo-expressive"
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle --delete --notify
+rm -f "$HOME/.config/plasma-workspace/env/turbo-expressive-style.sh" "$HOME/.local/lib/qt6/plugins/styles/turboexpressive.so"
