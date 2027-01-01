@@ -32,6 +32,7 @@ sub("Task.qml", """    KSvg.FrameSvgItem {
 """, """    Rectangle {
         anchors.fill: frame
         anchors.margins: 1
+        visible: !task.model.IsStartup // the loading shape takes its place
         readonly property string look: frame.basePrefix
         radius: frame.isHovered ? Math.min(width, height) / 2 : 12
         color: look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
