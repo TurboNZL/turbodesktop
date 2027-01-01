@@ -280,7 +280,7 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height)
             height: width
-            radius: compactRoot.pressed ? 8 : compactRoot.containsMouse ? width / 2 : 14
+            radius: compactRoot.pressed || kickoff.expanded ? 8 : compactRoot.containsMouse ? width / 2 : 14
             color: Kirigami.Theme.highlightColor
             opacity: compactRoot.pressed ? 0.6 : compactRoot.containsMouse || kickoff.expanded ? 0.34 : 0
             scale: compactRoot.pressed ? 0.9 : 1

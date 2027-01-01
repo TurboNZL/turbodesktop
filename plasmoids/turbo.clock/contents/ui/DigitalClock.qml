@@ -42,7 +42,7 @@ MouseArea {
             first: true
             last: !dateText.text
             hovered: main.containsMouse || root.expanded
-            pressed: main.pressed
+            pressed: main.pressed || root.expanded // stays squared while its popup is open
             height: main.pillHeight
             width: timeText.implicitWidth + height * 0.48
             color: main.pillColor
@@ -58,7 +58,7 @@ MouseArea {
             last: true
             visible: dateText.text !== ""
             hovered: main.containsMouse || root.expanded
-            pressed: main.pressed
+            pressed: main.pressed || root.expanded // stays squared while its popup is open
             height: main.pillHeight
             width: dateText.implicitWidth + height * 0.48
             color: main.pillColor
