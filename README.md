@@ -110,4 +110,4 @@ Goes back to Breeze Dark and KDE's own widgets. Log out and in afterwards.
 
 ## Licences
 
-Code: PolyForm Noncommercial 1.0.0 (`LICENSE`), except `plasmoids/turbo.kickoff`, which is KDE's launcher (plasma-desktop 6.6.7) under its own GPL headers. Icon glyphs: Material Symbols by Google, Apache 2.0.
+Code: PolyForm Noncommercial 1.0.0 (`LICENSE`), except the widgets in `plasmoids/`, which are built from KDE's launcher, task manager and clock and stay under the GPL and LGPL terms in their file headers. Icon glyphs: Material Symbols by Google, Apache 2.0.
