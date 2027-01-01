@@ -6,6 +6,8 @@
 
 namespace {
 constexpr int pad = 8, outerR = 24, endR = 16, midR = 6, itemH = 40, gap = 2;
+// Motion is paint-only, so clicks and keys work from the first frame.
+constexpr double openMs = 140, staggerMs = 7, maxStaggerMs = 49, itemMs = 110, hoverMs = 80;
 
 // oklch -> sRGB, as the CSS does it from the accent's hue
 QColor oklch(double L, double C, double hue) {
@@ -33,6 +35,69 @@ QPainterPath box(const QRectF &r, double top, double bottom) {
     p.closeSubpath();
     return p;
 }
+double easeOut(double t) { return 1 - std::pow(1 - std::clamp(t, 0.0, 1.0), 4); }
+// a little past the target and back, like the Expressive fast spatial spring
+double spring(double t) { t = std::clamp(t, 0.0, 1.0); const double k = 1.1, u = t - 1; return 1 + u * u * ((k + 1) * u + k); }
+QColor blend(const QColor &a, const QColor &b, double t) {
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t, a.blueF() + (b.blueF() - a.blueF()) * t);
+}
+QFont menuFont(QFont f) {
+    static const bool roboto = QFontDatabase::families().contains(QStringLiteral("Roboto"));
+    if (roboto) f.setFamily(QStringLiteral("Roboto"));
+    f.setWeight(QFont::Medium);
+    return f;
+}
+
+// Lives as a child of each menu: the clock for its unfold, and how far each row is into its hover shape.
+class Motion : public QObject {
+public:
+    explicit Motion(QMenu *m) : QObject(m), menu(m) {
+        setObjectName(QStringLiteral("turbo-motion"));
+        timer.setTimerType(Qt::PreciseTimer);
+        timer.setInterval(3); // fast enough for a 320 Hz screen
+        connect(&timer, &QTimer::timeout, this, [this] {
+            menu->update();
+            if (!menu->isVisible() || (sinceOpen.elapsed() > openMs + maxStaggerMs + itemMs && sinceHover.elapsed() > hoverMs + 20)) timer.stop();
+        });
+        m->installEventFilter(this);
+        sinceOpen.start();
+        sinceHover.start();
+    }
+    bool eventFilter(QObject *, QEvent *e) override {
+        if (e->type() == QEvent::Show) { sinceOpen.restart(); rows.clear(); timer.start(); }
+        return false;
+    }
+    double open() const { return sinceOpen.elapsed() / openMs; }
+    double item(int index) const { return (sinceOpen.elapsed() - std::min(index * staggerMs, maxStaggerMs)) / itemMs; }
+    double hover(const QAction *a, bool hot) {
+        Row &r = rows[a];
+        const qint64 now = sinceOpen.elapsed();
+        if (r.hot != hot) { r = {hot, r.value(now), now}; sinceHover.restart(); timer.start(); }
+        return r.value(now);
+    }
+private:
+    struct Row {
+        bool hot = false; double from = 0; qint64 at = 0;
+        double value(qint64 now) const { return from + ((hot ? 1.0 : 0.0) - from) * easeOut((now - at) / hoverMs); }
+    };
+    QMenu *menu;
+    QTimer timer;
+    QElapsedTimer sinceOpen, sinceHover;
+    QHash<const QAction *, Row> rows;
+};
+Motion *motionOf(const QWidget *w) {
+    return w ? static_cast<Motion *>(w->findChild<QObject *>(QStringLiteral("turbo-motion"), Qt::FindDirectChildrenOnly)) : nullptr;
+}
+// the container grows down from its top edge
+void unfold(QPainter *p, const QWidget *w) {
+    const Motion *m = motionOf(w);
+    if (!m || m->open() >= 1) return;
+    const double t = spring(m->open()), sx = 0.92 + 0.08 * t, sy = 0.65 + 0.35 * t;
+    p->translate(w->width() / 2.0, 0);
+    p->scale(sx, sy);
+    p->translate(-w->width() / 2.0, 0);
+    p->setOpacity(easeOut(m->open() * 2));
+}
 }
 
 class TurboStyle : public QProxyStyle {
@@ -43,7 +108,10 @@ public:
     using QProxyStyle::polish;
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
-        if (qobject_cast<QMenu *>(w)) w->setAttribute(Qt::WA_TranslucentBackground);
+        if (auto *m = qobject_cast<QMenu *>(w)) {
+            m->setAttribute(Qt::WA_TranslucentBackground);
+            if (!motionOf(m)) new Motion(m);
+        }
     }
     int pixelMetric(PixelMetric m, const QStyleOption *o, const QWidget *w) const override {
         if (m == PM_MenuHMargin || m == PM_MenuVMargin) return pad;
@@ -54,13 +122,16 @@ public:
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (t != CT_MenuItem || !i) return QProxyStyle::sizeFromContents(t, o, s, w);
         if (i->menuItemType == QStyleOptionMenuItem::Separator && i->text.isEmpty()) return QSize(40, 10);
-        const int shortcut = i->reservedShortcutWidth;
-        return QSize(qMax(220, s.width() + shortcut + 76), itemH + gap);
+        const QFontMetrics fm(menuFont(i->font));
+        const int text = fm.horizontalAdvance(i->text.section(u'\t', 0, 0));
+        const int height = i->menuItemType == QStyleOptionMenuItem::Separator ? 30 : itemH; // a titled separator is a heading
+        return QSize(qMax(220, text + i->reservedShortcutWidth + 88), height + gap);
     }
     void drawPrimitive(PrimitiveElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override {
         if (e == PE_FrameMenu) return;
         if (e == PE_PanelMenu) {
             p->save(); p->setRenderHint(QPainter::Antialiasing);
+            unfold(p, w);
             p->fillPath(box(o->rect, outerR, outerR), surface(o->palette, 3));
             p->restore(); return;
         }
@@ -71,6 +142,10 @@ public:
         if (e == CE_MenuEmptyArea) return;
         if (e != CE_MenuItem || !i) { QProxyStyle::drawControl(e, o, p, w); return; }
         p->save(); p->setRenderHint(QPainter::Antialiasing);
+        unfold(p, w);
+        const auto *menu = qobject_cast<const QMenu *>(w);
+        const QAction *action = menu ? menu->actionAt(i->rect.center()) : nullptr;
+        Motion *motion = motionOf(w);
         const QRectF r = QRectF(i->rect).adjusted(0, gap / 2.0, 0, -gap / 2.0);
         const QColor fg = i->palette.color(QPalette::Active, QPalette::WindowText);
         if (i->menuItemType == QStyleOptionMenuItem::Separator && i->text.isEmpty()) {
@@ -79,23 +154,34 @@ public:
             p->drawRoundedRect(QRectF(r.left() + 14, r.center().y() - 1, r.width() - 28, 2), 1, 1);
             p->restore(); return;
         }
+        if (i->menuItemType == QStyleOptionMenuItem::Separator) { // section heading
+            QColor c = fg; c.setAlphaF(0.65f); p->setPen(c);
+            QFont f = menuFont(i->font); f.setPointSizeF(f.pointSizeF() * 0.9); p->setFont(f);
+            p->drawText(r.adjusted(14, 0, -14, 0), Qt::AlignVCenter | Qt::AlignLeft, i->text);
+            p->restore(); return;
+        }
+        // rows slide into place one after another
+        if (motion && action) {
+            const double t = motion->item(menu->actions().indexOf(const_cast<QAction *>(action)));
+            if (t < 1) { p->translate(0, -8 * (1 - spring(t))); p->setOpacity(p->opacity() * easeOut(t)); }
+        }
         const bool on = i->state & State_Enabled, hot = on && (i->state & State_Selected), down = hot && (i->state & State_Sunken);
         const bool checked = i->checkType != QStyleOptionMenuItem::NotCheckable && i->checked;
         const bool dark = isDark(i->palette);
         const double h = hueOf(i->palette.color(QPalette::Highlight));
         QColor bg = surface(i->palette, 2), ink = fg;
-        if (hot) {
-            const QColor acc = i->palette.color(QPalette::Highlight);
-            bg = QColor::fromRgbF(bg.redF() * 0.8 + acc.redF() * 0.2, bg.greenF() * 0.8 + acc.greenF() * 0.2, bg.blueF() * 0.8 + acc.blueF() * 0.2);
-        } else if (checked) {
+        if (checked) {
             bg = oklch(dark ? 0.40 : 0.90, dark ? 0.10 : 0.06, h);
             ink = oklch(dark ? 0.93 : 0.26, dark ? 0.05 : 0.10, h);
         }
         if (!on) ink.setAlphaF(0.4f);
-        // first and last items take the container's curve; hovering makes a pill
+        const double t = motion && action ? motion->hover(action, hot) : (hot ? 1.0 : 0.0);
+        bg = blend(bg, blend(surface(i->palette, 2), i->palette.color(QPalette::Highlight), checked ? 0.4 : 0.2), t);
+        // first and last items take the container's curve; hovering morphs into a pill
         const bool first = i->rect.top() <= pad, last = w && i->rect.bottom() >= w->height() - pad - 1;
         const double pill = down ? 10 : r.height() / 2;
-        p->fillPath(box(r, hot ? pill : (first ? endR : midR), hot ? pill : (last ? endR : midR)), bg);
+        auto morph = [&](double rest) { return rest + (pill - rest) * t; };
+        p->fillPath(box(r, morph(first ? endR : midR), morph(last ? endR : midR)), bg);
 
         const bool rtl = i->direction == Qt::RightToLeft;
         auto at = [&](double x, double wd) { return QStyle::visualRect(i->direction, i->rect, QRect(int(r.left() + x), int(r.top()), int(wd), int(r.height()))); };
@@ -109,7 +195,7 @@ public:
             i->icon.paint(p, c, Qt::AlignCenter, on ? QIcon::Normal : QIcon::Disabled);
         }
         const QStringList parts = i->text.split(u'\t');
-        QFont f = i->font; f.setWeight(QFont::Medium); p->setFont(f); p->setPen(ink);
+        p->setFont(menuFont(i->font)); p->setPen(ink);
         p->drawText(at(40, r.width() - 64), flags, parts.value(0));
         if (parts.size() > 1) {
             QColor q = ink; q.setAlphaF(ink.alphaF() * 0.65f); p->setPen(q);
