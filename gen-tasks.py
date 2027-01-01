@@ -36,7 +36,7 @@ sub("Task.qml", """    KSvg.FrameSvgItem {
         readonly property string look: frame.basePrefix
         radius: leftTapHandler.pressed ? 10 : frame.isHovered ? Math.min(width, height) / 2 : 12
         scale: leftTapHandler.pressed ? 0.94 : 1
-        HoverHandler { cursorShape: Qt.PointingHandCursor /*turbo-hand*/ }
+        HoverHandler { cursorShape: Qt.ArrowCursor /*turbo-hand*/ }
         Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
         color: look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
              : look === "focus" ? Qt.alpha(Kirigami.Theme.highlightColor, frame.isHovered ? 0.55 : 0.46)

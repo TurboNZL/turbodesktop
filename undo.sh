@@ -1,7 +1,7 @@
 #!/bin/bash
 # Removes Turbo Expressive: back to Breeze Dark.
 plasma-apply-colorscheme BreezeDark
-rm -f "$HOME/.config/turbodesktop-no-hand"
+rm -f "$HOME/.config/turbodesktop-hand"
 rm -rf "$HOME"/.local/share/plasma/look-and-feel/org.turbodesktop.*   # the global themes
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme --delete
 rm -f "$HOME"/.local/share/color-schemes/TurboExpressive*.colors

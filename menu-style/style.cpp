@@ -147,9 +147,9 @@ const QAction *touching(const QMenu *menu, const QAction *a, int step) {
 }
 }
 
-// hand-cursor.sh off leaves this file behind
+// off unless hand-cursor.sh on has left this file behind
 static bool handOnButtons() {
-    static const bool on = !QFile::exists(QDir::homePath() + u"/.config/turbodesktop-no-hand"_s);
+    static const bool on = QFile::exists(QDir::homePath() + u"/.config/turbodesktop-hand"_s);
     return on;
 }
 

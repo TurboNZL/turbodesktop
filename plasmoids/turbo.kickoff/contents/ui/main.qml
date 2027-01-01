@@ -247,7 +247,7 @@ PlasmoidItem {
         Layout.minimumHeight: Layout.preferredHeight
 
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor /*turbo-hand*/
+        cursorShape: Qt.ArrowCursor /*turbo-hand*/
 
         property bool wasExpanded
 

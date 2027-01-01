@@ -26,7 +26,7 @@ Pill shapes, joined tabs, flat purple icons and quick animations, with KDE's lay
 - **Global themes:** Turbo Expressive Dark and Light switch the whole look at once.
 - **Panel:** animated icon hover, a morphing loading shape while an app starts, and a joined pill clock.
 - **Launcher:** KDE's own layout, with animated highlights and tabs.
-- **Controls:** pill buttons and fields, TurboEngine's sliders, rounded menus, pressed states and a hand pointer on what you can click.
+- **Controls:** pill buttons and fields, TurboEngine's sliders, rounded menus, pressed states, and an optional hand pointer on buttons.
 - **Shape rule:** corners that touch share one radius and change together.
 - **Animations** follow System Settings' animation speed slider.
 
@@ -69,7 +69,7 @@ Log out and back in. In System Settings, pick the **Turbo Expressive Dark** or *
 
 ## The hand cursor
 
-Buttons show a pointing hand. Most desktop apps keep the arrow there and use the hand for links, so you can turn it off with `./hand-cursor.sh off` (and `on` again). Window title bar buttons and system tray icons always keep the arrow.
+Buttons keep the arrow, as most desktop apps do. For a pointing hand over buttons, run `./hand-cursor.sh on` (and `off` to go back). Window title bar buttons and system tray icons always keep the arrow.
 
 ## Undo
 
