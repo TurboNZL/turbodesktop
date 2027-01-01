@@ -8,6 +8,7 @@ kwriteconfig6 --file plasmarc --group Theme --key name --delete
 rm -rf "$HOME/.local/share/plasma/desktoptheme/turbo-expressive"
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle --delete --notify
 rm -f "$HOME/.config/plasma-workspace/env/turbo-expressive-style.sh" "$HOME/.local/lib/qt6/plugins/styles/turboexpressive.so"
+rm -rf "$HOME/.local/lib/turbo-qml"; systemctl --user unset-environment QML_IMPORT_PATH   # stock slider and tabs, from the next plasmashell start
 /usr/lib/x86_64-linux-gnu/libexec/plasma-changeicons breeze-dark
 kwriteconfig6 --file kdeglobals --group Icons --key Theme --delete --notify
 rm -rf "$HOME/.local/share/icons/turbo-expressive"

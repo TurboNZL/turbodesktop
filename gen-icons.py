@@ -211,8 +211,18 @@ draw("status", "audio-volume-muted", CONE + line("M43 25l14 14M57 25L43 39", 6))
 for turn, way in ((0, "up"), (90, "right"), (180, "down"), (270, "left")):
     draw("actions", "arrow-" + way, f'<g transform="rotate({turn} 32 32)">{line("M15 40L32 23L49 40", 8)}</g>')
 RESTART = line("M32 13a20 20 0 1 1-18.800 13.200") + solid("M34 3.500v19L20 13z")
+def dotted(body):
+    """KDE's blue "needs attention" dot, ringed in the panel colour"""
+    return (body + '<circle class="ColorScheme-Background" fill="currentColor" cx="49" cy="49" r="15"/>'
+            '<circle fill="#3daee9" cx="49" cy="49" r="11.500"/>')
+BUG = placed("Text", "bug_report-fill", 4, 4, 56)
 for context in ("actions", "status"):
-    draw(context, "system-reboot system-reboot-update", RESTART)
+    # "-symbolic" stays plain (the launcher's Restart button asks for it); the plain name is what KDE's notices ask for
+    save(context, "system-reboot-symbolic", RESTART)
+    save(context, "system-reboot system-reboot-update system-reboot-update-symbolic", dotted(RESTART))
+draw("status", "update-low update-high update-none", dotted(placed("Text", "system_update_alt", 4, 4, 56)))
+save("status", "tools-report-bug", dotted(BUG))
+save("status", "tools-report-bug-symbolic", BUG)
 
 # ---- system tray and "Status and Notifications" ----
 mono("status", """
@@ -242,8 +252,7 @@ battery_charging_full: battery-charging battery-100-charging
 desktop_windows-fill: preferences-desktop-display-randr preferences-desktop-display video-display-symbolic
 keep_off-fill: window-unpin unpin
 edit_note-fill: kate-symbolic kwrite-symbolic
-system_update_alt: update-none update-low update-high system-software-update
-restart_alt: system-reboot
+system_update_alt: system-software-update
 accessibility_new: accessibility
 screen_share: krfb
 cloud_upload-fill: kup

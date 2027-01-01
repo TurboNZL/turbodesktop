@@ -413,17 +413,25 @@ public:
         // work along one axis, then turn it for vertical sliders
         const double from = horizontal ? groove.left() : groove.top(), to = horizontal ? groove.right() : groove.bottom();
         const double mid = horizontal ? knob.center().x() : knob.center().y(), across = horizontal ? groove.center().y() : groove.center().x();
-        const double thick = std::min(12.0, (horizontal ? s->rect.height() : s->rect.width()) - 8.0);
-        auto part = [&](double a, double b, const QColor &colour) {
+        const double thick = std::min(16.0, (horizontal ? s->rect.height() : s->rect.width()) - 6.0);
+        // full corners on the outside end, 2 px on the end facing the handle (your m3eSlider)
+        auto part = [&](double a, double b, const QColor &colour, bool first) {
             if (b - a < 2) return;
-            const QRectF r = horizontal ? QRectF(a, across - thick / 2, b - a, thick) : QRectF(across - thick / 2, a, thick, b - a);
-            const double radius = std::min(thick, b - a) / 2;
-            p->fillPath(box(r, radius, radius), colour);
+            const double radius = thick / 2, longer = std::max(b - a, thick) + thick;
+            const double c = first ? a : b - longer, d = first ? a + longer : b;
+            auto rect = [&](double from_, double to_) { return horizontal ? QRectF(from_, across - thick / 2, to_ - from_, thick) : QRectF(across - thick / 2, from_, thick, to_ - from_); };
+            QPainterPath inner, outer;
+            inner.addRoundedRect(rect(a, b), 2, 2);
+            outer.addRoundedRect(rect(c, d), radius, radius);
+            p->fillPath(inner.intersected(outer), colour);
         };
         const double gapAt = 7;
         const QColor accent = s->palette.color(QPalette::Highlight), rest = surface(s->palette, 3);
-        part(from, mid - gapAt, s->upsideDown ? rest : accent);
-        part(mid + gapAt, to, s->upsideDown ? accent : rest);
+        part(from, mid - gapAt, s->upsideDown ? rest : accent, true);
+        part(mid + gapAt, to, s->upsideDown ? accent : rest, false);
+        const double dot = s->upsideDown ? from + 6 : to - 6; // stop dot at the empty end
+        if (std::abs(mid - dot) > 12)
+            p->setPen(Qt::NoPen), p->setBrush(accent), p->drawEllipse(horizontal ? QPointF(dot, across) : QPointF(across, dot), 2, 2);
         const double width = held ? 2 : 4, height = std::min(28.0, double(horizontal ? s->rect.height() : s->rect.width()));
         const QRectF bar = horizontal ? QRectF(mid - width / 2, across - height / 2, width, height) : QRectF(across - height / 2, mid - width / 2, height, width);
         p->fillPath(box(bar, width / 2, width / 2), accent);

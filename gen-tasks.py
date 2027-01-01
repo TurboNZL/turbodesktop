@@ -65,26 +65,45 @@ sub("Task.qml", "    id: task\n", """    id: task
     property bool animateLoading: false
     property bool lingering: false
     property real loadingSince: 0
-    property real loadingAmount: model.IsStartup || lingering ? 1 : 0
+    property bool clicked: false
+    property real loadingAmount: model.IsStartup || lingering || clicked ? 1 : 0
+    // KDE says "starting" a moment after the click; show the shape from the click itself
+    function clickedLauncher() {
+        if (!model.IsLauncher) return
+        tasksRoot.launching[String(model.AppId).replace(/\\.desktop$/, "")] = loadingSince = Date.now()
+        clicked = true
+        clickTimeout.restart()
+    }
+    Timer { id: clickTimeout; interval: 6000; onTriggered: task.clicked = false }
     Behavior on loadingAmount {
         enabled: task.animateLoading
         NumberAnimation { duration: Kirigami.Units.longDuration * 1.5; easing.type: Easing.OutCubic }
     }
 """)
+sub("Task.qml", "TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task,", "task.clickedLauncher();\n            TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task,")
+sub("Task.qml", "    function clickedLauncher() {", "    Timer { id: lingerTimer; onTriggered: task.lingering = false }\n    function clickedLauncher() {")
 sub("Task.qml", "    Component.onCompleted: {\n", """    Component.onCompleted: {
         const launching = tasksRoot.launching, app = String(model.AppId).replace(/\\.desktop$/, "")
         if (model.IsStartup) {
-            launching[app] = loadingSince = Date.now()
+            loadingSince = launching[app] = launching[app] ?? Date.now()
         } else if (model.IsWindow && Date.now() - (launching[app] ?? 0) < 30000) {
             loadingSince = launching[app]
             delete launching[app]
             lingering = true
         }
-        Qt.callLater(() => { task.animateLoading = true; task.lingering = false })
+        // a quick app must not cut the animation off: hold it for a second from the click
+        Qt.callLater(() => {
+            task.animateLoading = true
+            if (task.lingering) {
+                lingerTimer.interval = Math.max(0, task.loadingSince + Kirigami.Units.longDuration * 5 - Date.now())
+                lingerTimer.start()
+            }
+        })
 """)
 sub("Task.qml", """            opacity: task.loadingAmount
 """, """            readonly property real since: task.loadingSince
             opacity: task.loadingAmount
 """)
 sub("Task.qml", "            scale: 0.5 + 0.65 * task.loadingAmount\n", "            scale: 1.15\n")
+sub("Task.qml", "function leftClick(): void {\n", "function leftClick(): void {\n        clickedLauncher()\n") if "function leftClick(): void {\n" in open(out + "/contents/ui/Task.qml").read() else None
 print("written", out)
