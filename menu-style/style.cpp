@@ -10,7 +10,7 @@ namespace {
 constexpr int pad = 6, outerR = 18, endR = 12, midR = 5, itemH = 30, gap = 2;
 // Motion is paint-only, so clicks and keys work from the first frame.
 // These are at the default of System Settings' animation slider, which scales them (all the way = instant).
-constexpr double openMs = 280, staggerMs = 18, maxStaggerMs = 144, itemMs = 220, hoverMs = 150;
+constexpr double openMs = 200, staggerMs = 8, maxStaggerMs = 64, itemMs = 150, hoverMs = 110;
 double speed() {
     static QElapsedTimer age;
     static double factor = 1;
@@ -57,8 +57,6 @@ QStyle *realBreeze() {
     return factory ? factory->create(u"breeze"_s) : QStyleFactory::create(u"fusion"_s);
 }
 double easeOut(double t) { return 1 - std::pow(1 - std::clamp(t, 0.0, 1.0), 4); }
-// a little past the target and back, like the Expressive fast spatial spring
-double spring(double t) { t = std::clamp(t, 0.0, 1.0); const double k = 1.1, u = t - 1; return 1 + u * u * ((k + 1) * u + k); }
 QColor blend(const QColor &a, const QColor &b, double t) {
     return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t, a.blueF() + (b.blueF() - a.blueF()) * t);
 }
@@ -109,17 +107,14 @@ private:
 Motion *motionOf(const QWidget *w) {
     return w ? static_cast<Motion *>(w->findChild<QObject *>(QStringLiteral("turbo-motion"), Qt::FindDirectChildrenOnly)) : nullptr;
 }
-// the container grows down from its top edge
-void unfold(QPainter *p, const QWidget *w) {
+// The part of the menu revealed so far. Nothing is scaled: scaled text wobbles and looks like dropped frames.
+// Menus opened upwards (a bottom panel) grow from their bottom edge.
+QRectF revealed(const QWidget *w, const QRectF &full) {
     const Motion *m = motionOf(w);
-    if (!m || m->open() >= 1) return;
-    const double t = spring(m->open()), sx = 0.92 + 0.08 * t, sy = 0.65 + 0.35 * t;
-    // menus opened upwards (a bottom panel) grow from their bottom edge
-    const double from = QCursor::pos().y() > w->geometry().center().y() ? w->height() : 0;
-    p->translate(w->width() / 2.0, from);
-    p->scale(sx, sy);
-    p->translate(-w->width() / 2.0, -from);
-    p->setOpacity(easeOut(m->open() * 2));
+    if (!m || m->open() >= 1) return full;
+    const double h = full.height() * (0.55 + 0.45 * easeOut(m->open()));
+    const bool up = QCursor::pos().y() > w->geometry().center().y();
+    return QRectF(full.left(), up ? full.bottom() - h : full.top(), full.width(), h);
 }
 }
 
@@ -198,8 +193,7 @@ public:
         }
         if (e == PE_PanelMenu) {
             p->save(); p->setRenderHint(QPainter::Antialiasing);
-            unfold(p, w);
-            p->fillPath(box(o->rect, outerR, outerR), surface(o->palette, 3));
+            p->fillPath(box(w ? revealed(w, o->rect) : QRectF(o->rect), outerR, outerR), surface(o->palette, 3));
             p->restore(); return;
         }
         QProxyStyle::drawPrimitive(e, o, p, w);
@@ -229,7 +223,7 @@ public:
         }
         if (e != CE_MenuItem || !i) { QProxyStyle::drawControl(e, o, p, w); return; }
         p->save(); p->setRenderHint(QPainter::Antialiasing);
-        unfold(p, w);
+        if (w && motionOf(w) && motionOf(w)->open() < 1) p->setClipRect(revealed(w, w->rect()));
         const auto *menu = qobject_cast<const QMenu *>(w);
         const QAction *action = menu ? menu->actionAt(i->rect.center()) : nullptr;
         Motion *motion = motionOf(w);
@@ -250,7 +244,7 @@ public:
         // rows slide into place one after another
         if (motion && action) {
             const double t = motion->item(menu->actions().indexOf(const_cast<QAction *>(action)));
-            if (t < 1) { p->translate(0, -8 * (1 - spring(t))); p->setOpacity(p->opacity() * easeOut(t)); }
+            if (t < 1) { p->translate(0, std::round(-6 * (1 - easeOut(t)))); p->setOpacity(p->opacity() * easeOut(t)); }
         }
         const bool on = i->state & State_Enabled, hot = on && (i->state & State_Selected), down = hot && (i->state & State_Sunken);
         const bool checked = i->checkType != QStyleOptionMenuItem::NotCheckable && i->checked;

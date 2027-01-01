@@ -13,14 +13,17 @@ Item {
     readonly property real restRadius: tile ? 28 : height / 2
     readonly property real startRadius: tile ? 10 : 5
 
-    function settle() {
-        if (visible && width > 0) {
-            morph.restart();
+    // Replay only when the highlight moves to another item, not when resizing shifts it about.
+    readonly property Item view: parent ? parent.parent : null
+    Connections {
+        target: root.view
+        ignoreUnknownSignals: true
+        function onCurrentItemChanged() {
+            if (root.visible) {
+                morph.restart();
+            }
         }
     }
-    onXChanged: settle()
-    onYChanged: settle()
-    onVisibleChanged: settle()
 
     Rectangle {
         id: shape
