@@ -24,20 +24,28 @@ T.StackView {
     pushExit: exitTransition
     replaceEnter: enterTransition
     replaceExit: exitTransition
-    // Using NumberAnimation instead of XAnimator because the latter wasn't always smooth enough
+    // Expressive shared-axis switch: the new page slides a short way and settles from slightly small; the old one just fades.
+    // Durations follow the animation speed slider.
     Transition {
         id: enterTransition
         NumberAnimation {
             property: "x"
-            from: (root.reverseTransitions ? -0.5 : 0.5) * (root.mirrored ? -1 : 1) * -root.width
+            from: (root.reverseTransitions ? -0.16 : 0.16) * (root.mirrored ? -1 : 1) * -root.width
             to: 0
-            duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
-            easing.type: Easing.OutCubic
+            duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration * 1.3 : 0
+            easing.type: Easing.OutQuint
+        }
+        NumberAnimation {
+            property: "scale"
+            from: 0.95
+            to: 1
+            duration: Kirigami.Units.longDuration * 1.3
+            easing.type: Easing.OutQuint
         }
         NumberAnimation {
             property: "opacity"
-            from: 0.0
-            to: 1.0
+            from: 0
+            to: 1
             duration: Kirigami.Units.longDuration
             easing.type: Easing.OutCubic
         }
@@ -45,18 +53,10 @@ T.StackView {
     Transition {
         id: exitTransition
         NumberAnimation {
-            property: "x"
-            from: 0
-            to: (root.reverseTransitions ? -0.5 : 0.5) * (root.mirrored ? -1 : 1) * root.width
-            duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
             property: "opacity"
-            from: 1.0
-            to: 0.0
-            duration: Kirigami.Units.longDuration
-            easing.type: Easing.OutCubic
+            from: 1
+            to: 0
+            duration: Kirigami.Units.shortDuration
         }
     }
 }

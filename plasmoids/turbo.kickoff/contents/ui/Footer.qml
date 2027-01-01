@@ -90,6 +90,7 @@ PlasmaExtras.PlasmoidHeading {
         }
 
         PC3.TabButton {
+            font.family: "Roboto"
             font.styleName: ""
             font.weight: Font.DemiBold
             id: applicationsTab
@@ -109,6 +110,7 @@ PlasmaExtras.PlasmoidHeading {
             }
         }
         PC3.TabButton {
+            font.family: "Roboto"
             font.styleName: ""
             font.weight: Font.DemiBold
             id: placesTab

@@ -64,6 +64,7 @@ AbstractKickoffItemDelegate {
 
         PC3.Label {
             id: label
+            font.family: "Roboto"
             font.styleName: ""
             font.weight: Font.Medium
             Layout.alignment: Qt.AlignHCenter | Qt.AlignTop

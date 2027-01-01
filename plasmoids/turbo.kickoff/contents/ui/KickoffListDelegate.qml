@@ -76,6 +76,9 @@ AbstractKickoffItemDelegate {
                 columnSpacing: Kirigami.Units.largeSpacing
 
                 PC3.Label {
+                    font.family: "Roboto"
+                    font.styleName: ""
+                    font.weight: Font.DemiBold
                     id: label
                     Layout.fillWidth: !descriptionLabel.visible
                     Layout.preferredWidth: Math.min(gridLayoutWrapper.width, implicitWidth)
@@ -99,7 +102,10 @@ AbstractKickoffItemDelegate {
                     opacity: 0.75
                     text: root.description
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.family: "Roboto"
+                    font.styleName: ""
+                    font.weight: Font.Medium
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: root.compact ? Text.AlignRight : Text.AlignLeft

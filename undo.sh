@@ -15,3 +15,5 @@ cp "$(dirname "$0")/vram-tray/vram-tray.original.py" "$HOME/.local/bin/vram-tray
 # stock launcher back (its pinned favorites return to the defaults)
 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.kickoff','org.kde.plasma.kickoff')"
 kpackagetool6 -t Plasma/Applet -r turbo.kickoff
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.clock','org.kde.plasma.digitalclock')"
+kpackagetool6 -t Plasma/Applet -r turbo.clock

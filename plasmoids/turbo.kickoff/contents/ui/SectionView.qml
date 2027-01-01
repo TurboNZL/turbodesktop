@@ -49,6 +49,9 @@ KickoffGridView {
         padding: fontMetrics.descent / 2
 
         contentItem: PC3.Label {
+            font.family: "Roboto"
+            font.styleName: ""
+            font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             maximumLineCount: 1

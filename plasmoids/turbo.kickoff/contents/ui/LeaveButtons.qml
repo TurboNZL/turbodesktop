@@ -111,6 +111,9 @@ RowLayout {
 
             model: filteredButtonsModel
             delegate: PC3.ToolButton {
+                font.family: "Roboto"
+                font.styleName: ""
+                font.weight: Font.DemiBold
                 required property int index
                 required property var model
 
@@ -164,6 +167,9 @@ RowLayout {
     // button with different display modes to calculate the layout properly
     // without binding loops.
     component OverflowMenuButton : PC3.ToolButton {
+        font.family: "Roboto"
+        font.styleName: ""
+        font.weight: Font.DemiBold
         Accessible.role: Accessible.ButtonMenu
         icon.width: Kirigami.Units.iconSizes.smallMedium
         icon.height: Kirigami.Units.iconSizes.smallMedium

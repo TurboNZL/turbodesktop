@@ -7,7 +7,7 @@ function swap(from, to) {
     old.globalShortcut = "";
     old.remove();
     var w = p.addWidget(to, g.x, g.y, g.width, g.height);
-    w.globalShortcut = key || "Alt+F1";
+    if (key || to.indexOf("kickoff") >= 0) w.globalShortcut = key || "Alt+F1";
     w.currentConfigGroup = ["General"];
     for (var k in saved) if (k != "favoritesInstance") w.writeConfig(k, saved[k]);
     if (to == "turbo.kickoff") w.writeConfig("favoritesInstance", id);

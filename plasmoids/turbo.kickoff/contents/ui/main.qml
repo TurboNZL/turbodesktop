@@ -329,6 +329,9 @@ PlasmoidItem {
             }
 
             PC3.Label {
+                font.family: "Roboto"
+                font.styleName: ""
+                font.weight: Font.Medium
                 id: labelTextField
 
                 Layout.fillHeight: true

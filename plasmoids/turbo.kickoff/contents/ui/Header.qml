@@ -127,6 +127,9 @@ PlasmaExtras.PlasmoidHeading {
                     Layout.fillWidth: true
 
                     Kirigami.Heading {
+                        font.family: "Roboto"
+                        font.styleName: ""
+                        font.weight: Font.DemiBold
                         id: nameLabel
                         anchors.fill: parent
                         opacity: parent.containsMouse ? 0 : 1
@@ -147,6 +150,9 @@ PlasmaExtras.PlasmoidHeading {
                     }
 
                     Kirigami.Heading {
+                        font.family: "Roboto"
+                        font.styleName: ""
+                        font.weight: Font.DemiBold
                         id: infoLabel
                         anchors.fill: parent
                         level: 5
@@ -185,6 +191,9 @@ PlasmaExtras.PlasmoidHeading {
                 }
 
                 PlasmaExtras.SearchField {
+                    font.family: "Roboto"
+                    font.styleName: ""
+                    font.weight: Font.DemiBold
                     id: searchField
                     Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                     Layout.fillWidth: true
@@ -242,6 +251,9 @@ PlasmaExtras.PlasmoidHeading {
                 }
 
                 PC3.ToolButton {
+                    font.family: "Roboto"
+                    font.styleName: ""
+                    font.weight: Font.DemiBold
                     id: configureButton
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                     visible: Plasmoid.internalAction("configure").enabled
@@ -269,6 +281,9 @@ PlasmaExtras.PlasmoidHeading {
                     onClicked: plasmoid.internalAction("configure").trigger()
                 }
                 PC3.ToolButton {
+                    font.family: "Roboto"
+                    font.styleName: ""
+                    font.weight: Font.DemiBold
                     id: pinButton
                     checkable: true
                     checked: Plasmoid.configuration.pin
