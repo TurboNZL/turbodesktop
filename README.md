@@ -12,6 +12,7 @@ TurboEngine's **Expressive** style (Material 3 Expressive) on KDE Plasma 6. Colo
 | Window decoration: rounded, corner click closes | `decoration/` | `python3 gen-decoration.py`, copy to `~/.local/share/aurorae/themes/` |
 | Clock widget | `plasmoids/turbo.clock/` | `kpackagetool6 -t Plasma/Applet -i plasmoids/turbo.clock` |
 | VRAM tray icon (NVIDIA) | `vram-tray/` | copy to `~/.local/bin/` |
+| Task manager (`plasmoids/turbo.tasks`, `gen-tasks.py`) | Animated hover shape. A copy of KDE's, tied to the Plasma version: after a Plasma upgrade, regenerate it or swap back to Icons-Only Task Manager | |
 
 Install by copying to `~/.local/share/{color-schemes,plasma/desktoptheme,icons}` and `build/plugins/styles/` to
 `~/.local/lib/qt6/plugins/styles/` (with that `plugins` folder on `QT_PLUGIN_PATH`), then pick each in System Settings.

@@ -50,6 +50,12 @@ save("widgets/panel-background", frame("", 22, "Background", 0.94) + frame("mask
 save("widgets/tasks", "".join(frame(n, r, c, o, i * 60) + margins(n, 5) for i, (n, r, c, o) in enumerate([
     ("normal", 14, "Text", 0.07), ("hover", 26, "Highlight", 0.34), ("launcher-hover", 26, "Highlight", 0.34),
     ("focus", 14, "Highlight", 0.48), ("minimized", 14, "Text", 0.03), ("attention", 14, "NeutralText", 0.5)])))
+# tray expander and other arrows: a round-ended chevron in the text colour
+def chevron(name, turn, x):
+    return (f'<g id="{name}-arrow" transform="translate({x},760)"><rect width="22" height="22" fill="none"/>'
+            f'<path class="ColorScheme-Text" fill="currentColor" transform="rotate({turn} 11 11)" '
+            f'd="M5.1 14.700L3.300 12.900L11 5.200L18.700 12.900L16.900 14.700L11 8.800Z"/></g>')
+save("widgets/arrows", "".join(chevron(n, a, i * 30) for i, (n, a) in enumerate([("up", 0), ("right", 90), ("down", 180), ("left", 270)])))
 # Material 3 Expressive slider (thick track, thin bar handle), switch and scrollbar for Plasma's popups
 def shape(name, w, h, cls, opacity=1.0, i=0):
     r = min(w, h) / 2

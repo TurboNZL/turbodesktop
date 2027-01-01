@@ -443,10 +443,16 @@ class TurboPlugin : public QStylePlugin {
     Q_PLUGIN_METADATA(IID QStyleFactoryInterface_iid FILE "style.json")
 public:
     QStyle *create(const QString &key) override {
+        // turbo.tasks is KDE's task manager with our hover animation; its C++ half lives in KDE's plugin, loaded here
+        if (QCoreApplication::applicationName() == u"plasmashell"_s) {
+            static QPluginLoader tasks(QLibraryInfo::path(QLibraryInfo::PluginsPath) + u"/plasma/applets/org.kde.plasma.taskmanager.so"_s);
+            tasks.instance(); // instance(), not just load(): that is what Plasma itself does
+        }
         if (key.compare(u"TurboExpressive", Qt::CaseInsensitive) == 0) return new TurboStyle;
         // plasmashell asks for Breeze by name whatever the settings say; give it ours there, real Breeze everywhere else
         if (key.compare(u"Breeze", Qt::CaseInsensitive) != 0) return nullptr;
-        return QCoreApplication::applicationName() == u"plasmashell"_s ? new TurboStyle : realBreeze();
+        if (QCoreApplication::applicationName() != u"plasmashell"_s) return realBreeze();
+        return new TurboStyle;
     }
 };
 #include "style.moc"

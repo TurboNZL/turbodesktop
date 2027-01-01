@@ -17,6 +17,8 @@ qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(ca
 kpackagetool6 -t Plasma/Applet -r turbo.kickoff
 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.clock','org.kde.plasma.digitalclock')"
 kpackagetool6 -t Plasma/Applet -r turbo.clock
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$(dirname "$0")/swap-launcher.js"); swap('turbo.tasks','org.kde.plasma.icontasks')"
+kpackagetool6 -t Plasma/Applet -r turbo.tasks
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library --delete
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme --delete
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize --delete

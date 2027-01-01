@@ -42,14 +42,14 @@ MouseArea {
             last: !dateText.text
             hovered: main.containsMouse || root.expanded
             height: main.pillHeight
-            width: timeText.implicitWidth + height * 0.75
+            width: timeText.implicitWidth + height * 0.48
             color: main.pillColor
             Text {
                 id: timeText
                 anchors.centerIn: parent
                 text: timeLabel.text
                 color: "white"
-                font { family: "Roboto"; weight: Font.Bold; pixelSize: Math.round(main.pillHeight * 0.48); features: { "tnum": 1 } }
+                font { family: "Roboto"; weight: Font.Bold; pixelSize: Math.round(main.pillHeight * 0.45); features: { "tnum": 1 } }
             }
         }
         Segment {
@@ -57,7 +57,7 @@ MouseArea {
             visible: dateText.text !== ""
             hovered: main.containsMouse || root.expanded
             height: main.pillHeight
-            width: dateText.implicitWidth + height * 0.75
+            width: dateText.implicitWidth + height * 0.48
             color: main.pillColor
             Text {
                 id: dateText
@@ -66,7 +66,7 @@ MouseArea {
                 text: [Plasmoid.configuration.showDate ? Qt.formatDate(clock.dateTime, "ddd") + " " + dateLabel.text : "",
                        timeZoneLabel.text].filter(t => t).join("  ")
                 color: "white"
-                font { family: "Roboto"; weight: Font.DemiBold; pixelSize: Math.round(main.pillHeight * 0.42) }
+                font { family: "Roboto"; weight: Font.DemiBold; pixelSize: Math.round(main.pillHeight * 0.38) }
             }
         }
     }
