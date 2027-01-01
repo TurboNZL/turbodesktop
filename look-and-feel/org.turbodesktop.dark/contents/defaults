@@ -1,0 +1,15 @@
+[kdeglobals][KDE]
+widgetStyle=TurboExpressive
+
+[kdeglobals][General]
+ColorScheme=TurboExpressivePurple
+
+[kdeglobals][Icons]
+Theme=turbo-expressive
+
+[plasmarc][Theme]
+name=turbo-expressive
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__turbo-expressive

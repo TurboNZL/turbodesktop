@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "X-Plasma-APIVersion": "2",
+  "KPlugin": {
+    "Id": "org.turbodesktop.light",
+    "Name": "Turbo Expressive Light",
+    "Version": "0.1",
+    "Description": "Material 3 Expressive, from TurboEngine",
+    "License": "PolyForm-Noncommercial-1.0.0"
+  }
+}

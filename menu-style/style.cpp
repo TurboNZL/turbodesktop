@@ -158,11 +158,11 @@ public:
             if (!motionOf(m)) new Motion(m);
         }
         if (qobject_cast<QToolButton *>(w) || qobject_cast<QAbstractButton *>(w) || qobject_cast<QSlider *>(w) || qobject_cast<QScrollBar *>(w) || qobject_cast<QTabBar *>(w)) w->setAttribute(Qt::WA_Hover);
-        // two-arrow cursor for as long as a slider is being dragged
+        // cursors: two arrows over a slider, a pointing hand over anything clicked (unless the app chose its own)
         if (auto *s = qobject_cast<QSlider *>(w)) {
-            disconnect(s, nullptr, this, nullptr); // polish can run more than once
-            connect(s, &QSlider::sliderPressed, this, [s] { s->setCursor(s->orientation() == Qt::Horizontal ? Qt::SizeHorCursor : Qt::SizeVerCursor); });
-            connect(s, &QSlider::sliderReleased, this, [s] { s->unsetCursor(); });
+            if (!s->testAttribute(Qt::WA_SetCursor)) s->setCursor(s->orientation() == Qt::Horizontal ? Qt::SizeHorCursor : Qt::SizeVerCursor);
+        } else if ((qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QTabBar *>(w)) && !w->testAttribute(Qt::WA_SetCursor)) {
+            w->setCursor(Qt::PointingHandCursor);
         }
         if (auto *bar = qobject_cast<QProgressBar *>(w); bar && !bar->findChild<QTimer *>(u"turbo-wave"_s, Qt::FindDirectChildrenOnly)) {
             auto *t = new QTimer(bar);
@@ -178,6 +178,7 @@ public:
     }
     QSize sizeFromContents(ContentsType t, const QStyleOption *o, const QSize &s, const QWidget *w) const override {
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
+        if (t == CT_ComboBox && !w) return QProxyStyle::sizeFromContents(t, o, s, w) + QSize(32, 0); // QML: room for its list's padding
         if (t != CT_MenuItem || !i) return QProxyStyle::sizeFromContents(t, o, s, w);
         if (i->menuItemType == QStyleOptionMenuItem::Separator && i->text.isEmpty()) return QSize(40, 8);
         const QFontMetrics fm(menuFont(i->font));
@@ -247,7 +248,7 @@ public:
             if (f && f->lineWidth > 0) {
                 p->save(); p->setRenderHint(QPainter::Antialiasing);
                 const QRectF r = QRectF(o->rect).adjusted(1, 1, -1, -1);
-                const double rad = r.height() / 2;
+                const double rad = w ? r.height() / 2 : std::min(10.0, r.height() / 2); // QML fields pad too little for a full pill
                 p->fillPath(box(r, rad, rad), surface(o->palette, 2));
                 if (o->state & State_HasFocus) p->strokePath(box(r, rad, rad), QPen(accent, 2));
                 p->restore(); return;

@@ -247,6 +247,7 @@ PlasmoidItem {
         Layout.minimumHeight: Layout.preferredHeight
 
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
 
         property bool wasExpanded
 
@@ -279,17 +280,21 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height)
             height: width
-            radius: compactRoot.containsMouse ? width / 2 : 14
+            radius: compactRoot.pressed ? 8 : compactRoot.containsMouse ? width / 2 : 14
             color: Kirigami.Theme.highlightColor
-            opacity: compactRoot.containsMouse || kickoff.expanded ? 0.34 : 0
-            Behavior on radius { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+            opacity: compactRoot.pressed ? 0.6 : compactRoot.containsMouse || kickoff.expanded ? 0.34 : 0
+            scale: compactRoot.pressed ? 0.9 : 1
+            Behavior on radius { enabled: !compactRoot.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration * 2; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: !compactRoot.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration * 2 } }
+            Behavior on scale { enabled: !compactRoot.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration * 2; easing.type: Easing.OutBack } }
         }
 
         RowLayout {
             id: iconLabelRow
             anchors.fill: parent
             spacing: 0
+            scale: compactRoot.pressed ? 0.9 : 1
+            Behavior on scale { enabled: !compactRoot.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration * 2; easing.type: Easing.OutBack } }
 
             Kirigami.Icon {
                 id: buttonIcon

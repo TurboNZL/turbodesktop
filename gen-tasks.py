@@ -34,13 +34,17 @@ sub("Task.qml", """    KSvg.FrameSvgItem {
         anchors.margins: 1
         opacity: 1 - task.loadingAmount // the loading shape takes its place
         readonly property string look: frame.basePrefix
-        radius: frame.isHovered ? Math.min(width, height) / 2 : 12
-        color: look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
+        radius: leftTapHandler.pressed ? 7 : frame.isHovered ? Math.min(width, height) / 2 : 12
+        scale: leftTapHandler.pressed ? 0.9 : 1
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        Behavior on scale { enabled: !leftTapHandler.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration * 2; easing.type: Easing.OutBack } }
+        color: leftTapHandler.pressed ? Qt.alpha(Kirigami.Theme.highlightColor, 0.65)
+             : look === "attention" ? Qt.alpha(Kirigami.Theme.neutralTextColor, 0.5)
              : look === "focus" ? Qt.alpha(Kirigami.Theme.highlightColor, frame.isHovered ? 0.55 : 0.46)
              : frame.isHovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.34)
              : Qt.alpha(Kirigami.Theme.textColor, look === "minimized" ? 0.03 : look === "" ? 0 : 0.07)
-        Behavior on radius { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
+        Behavior on radius { enabled: !leftTapHandler.pressed; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        Behavior on color { enabled: !leftTapHandler.pressed; ColorAnimation { duration: Kirigami.Units.longDuration } }
     }
 
     KSvg.FrameSvgItem {
@@ -99,3 +103,6 @@ sub("Task.qml", """            opacity: task.loadingAmount
 sub("Task.qml", "            scale: 0.5 + 0.65 * task.loadingAmount\n", "            scale: 1.15\n")
 sub("Task.qml", "function leftClick(): void {\n", "function leftClick(): void {\n        clickedLauncher()\n") if "function leftClick(): void {\n" in open(out + "/contents/ui/Task.qml").read() else None
 print("written", out)
+# category icons that stay visible when selected (they turn white with the text)
+sub("../config/config.qml", '"preferences-desktop-color"', '"configure"')
+sub("../config/config.qml", '"preferences-desktop"\n', '"preferences-system-windows-symbolic"\n')

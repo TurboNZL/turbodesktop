@@ -90,6 +90,7 @@ PlasmaExtras.PlasmoidHeading {
                     // changes to an empty URL and probably back to the same
                     // static file path, so we need QtQuick.Image not to cache it.
                     cache: false
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     source: kuser.faceIconUrl
 
                     Keys.onTabPressed: event => {

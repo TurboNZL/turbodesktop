@@ -65,11 +65,10 @@ Item {
         opacity: 0.28
     }
 
-    // two-arrow cursor while dragging; covers the whole popup so it stays when the pointer strays off the slider
+    // two-arrow cursor over the slider; while held it covers the whole popup so it stays when the pointer strays off the slider
     Item {
         parent: track.held && track.Window.contentItem ? track.Window.contentItem : track
         anchors.fill: parent
-        visible: track.held
         z: 100000
         // a MouseArea, not a HoverHandler: no hover events arrive while the button is held
         MouseArea {

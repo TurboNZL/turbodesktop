@@ -97,7 +97,7 @@ s = sub(open(p).read(), "radius: background.hasInset ? Kirigami.Units.cornerRadi
 # a soft pill like Dolphin's sidebar, so a purple icon still shows on the selected row
 s = sub(s, "readonly property color highlightColor: Kirigami.Theme.highlightColor", "readonly property color highlightColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.36)")
 open(p, "w").write(s)
-# two-arrow cursor for as long as one of these sliders is dragged
+# two-arrow cursor over these sliders, and for as long as one is dragged
 p = os.path.join(DESK, "Slider.qml")
 s = open(p).read()
 end = s.rstrip().rfind("}")
@@ -105,7 +105,6 @@ s = s[:end] + """
     Item {
         parent: controlRoot.pressed && controlRoot.Window.contentItem ? controlRoot.Window.contentItem : controlRoot
         anchors.fill: parent
-        visible: controlRoot.pressed
         z: 100000
         MouseArea {
             anchors.fill: parent
@@ -118,4 +117,16 @@ s = s[:end] + """
 if "import QtQuick.Window" not in s:
     s = s.replace("import QtQuick\n", "import QtQuick\nimport QtQuick.Window\n", 1)
 open(p, "w").write(s)
+# a pointing hand over everything that is clicked
+def hand(p):
+    s = open(p).read()
+    end = s.rstrip().rfind("}")
+    open(p, "w").write(s[:end] + "\n    HoverHandler { cursorShape: Qt.PointingHandCursor }\n}\n")
+CLICKED = ("Button", "ToolButton", "RoundButton", "TabButton", "CheckBox", "RadioButton", "Switch", "ComboBox", "ItemDelegate",
+           "CheckDelegate", "RadioDelegate", "SwitchDelegate")
+for base in (OUT, DESK):
+    for name in CLICKED:
+        p = os.path.join(base, name + ".qml")
+        if os.path.exists(p):
+            hand(p)
 print("written", OUT)

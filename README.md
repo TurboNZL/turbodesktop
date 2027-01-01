@@ -23,9 +23,10 @@ Pill shapes, joined tabs, flat purple icons and quick animations, with KDE's lay
 ## What changes
 
 - **Colours** come from the KDE colour scheme: 11 accents, each dark and light.
+- **Global themes:** Turbo Expressive Dark and Light switch the whole look at once.
 - **Panel:** animated icon hover, a morphing loading shape while an app starts, and a joined pill clock.
 - **Launcher:** KDE's own layout, with animated highlights and tabs.
-- **Controls:** pill buttons and fields, TurboEngine's sliders, rounded menus.
+- **Controls:** pill buttons and fields, TurboEngine's sliders, rounded menus, pressed states and a hand pointer on what you can click.
 - **Shape rule:** corners that touch share one radius and change together.
 - **Animations** follow System Settings' animation speed slider.
 
@@ -43,6 +44,7 @@ cp -r plasma-theme/turbo-expressive ~/.local/share/plasma/desktoptheme/
 cp -r icons/turbo-expressive ~/.local/share/icons/
 cp -r decoration/turbo-expressive* ~/.local/share/aurorae/themes/
 cp konsole/* ~/.local/share/konsole/
+for g in look-and-feel/*; do kpackagetool6 -t Plasma/LookAndFeel -i "$g"; done
 
 # widget style
 cmake -S menu-style -B build && cmake --build build
@@ -63,7 +65,7 @@ EOF
 for p in plasmoids/*; do kpackagetool6 -t Plasma/Applet -i "$p"; done
 ```
 
-Log out and back in. In System Settings, choose **Turbo Expressive** for colours, application style, Plasma style, icons and window decoration. Then add the three widgets to your panel in place of KDE's launcher, task manager and clock.
+Log out and back in. In System Settings, pick the **Turbo Expressive Dark** or **Light** global theme, then another accent under Colours if you like. Add the three widgets to your panel in place of KDE's launcher, task manager and clock.
 
 ## Undo
 
@@ -79,6 +81,8 @@ Goes back to Breeze Dark and KDE's own widgets. Log out and in afterwards.
 - Apps that don't use Qt, such as browsers and Discord, keep their own look.
 - Light schemes need the **Turbo Expressive Light** window decoration.
 - Some file type icons are still KDE's.
+- The Konsole colours stay purple whichever accent you pick.
+- Widget settings windows keep some of KDE's stock list highlights.
 
 <details>
 <summary><b>What's in the repository</b></summary>
@@ -94,6 +98,7 @@ Goes back to Breeze Dark and KDE's own widgets. Log out and in afterwards.
 | Clock widget | `plasmoids/turbo.clock/` | `kpackagetool6` |
 | Task manager: a copy of KDE's with animated hover (GPL) | `plasmoids/turbo.tasks/` | `python3 gen-tasks.py <plasma-desktop>/applets/taskmanager` |
 | Sliders, joined tabs and list pills: copies of Plasma's components and KDE's desktop controls | `qml-extra/`, `gen-qml.py` | `python3 gen-qml.py` |
+| Global themes | `look-and-feel/` | `python3 gen-lookandfeel.py` |
 | Konsole profile and colour scheme | `konsole/` | |
 | VRAM tray icon (NVIDIA) | `vram-tray/` | copy to `~/.local/bin/` |
 
