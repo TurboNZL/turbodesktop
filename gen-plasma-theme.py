@@ -46,8 +46,10 @@ save("widgets/viewitem", "".join(frame(n, 14, "Highlight", o, i * 60) + margins(
 save("widgets/lineedit", "".join(frame(n, 16, "ButtonBackground", 1, i * 60, s) + margins(n, 8)
      for i, (n, s) in enumerate([("base", None), ("hover", None), ("focus", "Highlight")])))
 save("widgets/panel-background", frame("", 22, "Background", 0.94) + frame("mask", 22, "Background", 1, 80) + margins("", 4))
-save("widgets/tasks", "".join(frame(n, 14, c, o, i * 60) + margins(n, 5) for i, (n, c, o) in enumerate([
-    ("normal", "Text", 0.07), ("hover", "Highlight", 0.28), ("focus", "Highlight", 0.48), ("minimized", "Text", 0.03), ("attention", "NeutralText", 0.5)])))
+# panel icons: a soft square at rest, a circle under the pointer (KDE asks for "launcher-hover" on pinned icons, "hover" on running ones)
+save("widgets/tasks", "".join(frame(n, r, c, o, i * 60) + margins(n, 5) for i, (n, r, c, o) in enumerate([
+    ("normal", 14, "Text", 0.07), ("hover", 26, "Highlight", 0.34), ("launcher-hover", 26, "Highlight", 0.34),
+    ("focus", 14, "Highlight", 0.48), ("minimized", 14, "Text", 0.03), ("attention", 14, "NeutralText", 0.5)])))
 # Material 3 Expressive slider (thick track, thin bar handle), switch and scrollbar for Plasma's popups
 def shape(name, w, h, cls, opacity=1.0, i=0):
     r = min(w, h) / 2

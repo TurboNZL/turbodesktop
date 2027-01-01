@@ -88,7 +88,38 @@ PlasmoidItem {
 
     preferredRepresentation: compactRepresentation
 
-    fullRepresentation: CalendarView { }
+    // big time and date on top of KDE's calendar, events and time zones
+    fullRepresentation: ColumnLayout {
+        Layout.minimumWidth: calendarView.Layout.minimumWidth
+        Layout.preferredWidth: calendarView.Layout.minimumWidth
+        Layout.maximumWidth: calendarView.Layout.maximumWidth
+        Layout.minimumHeight: calendarView.Layout.minimumHeight + header.implicitHeight + spacing
+        Layout.preferredHeight: Layout.minimumHeight
+        Layout.maximumHeight: calendarView.Layout.maximumHeight + header.implicitHeight + spacing
+        spacing: Kirigami.Units.smallSpacing
+
+        Clock { id: headerClock }
+        ColumnLayout {
+            id: header
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            spacing: 0
+            Text {
+                text: Qt.formatTime(headerClock.dateTime, Qt.locale().timeFormat(Locale.ShortFormat))
+                color: Kirigami.Theme.highlightColor
+                font { family: "Roboto"; weight: Font.Black; pixelSize: Kirigami.Units.gridUnit * 3 }
+            }
+            Text {
+                text: Qt.formatDate(headerClock.dateTime, Qt.locale().dateFormat(Locale.LongFormat))
+                color: Kirigami.Theme.textColor
+                font { family: "Roboto"; weight: Font.DemiBold; pixelSize: Kirigami.Units.gridUnit }
+            }
+        }
+        CalendarView {
+            id: calendarView
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+    }
 
     compactRepresentation: Loader {
         id: conditionalLoader

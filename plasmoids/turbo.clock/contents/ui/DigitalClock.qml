@@ -26,16 +26,49 @@ MouseArea {
     // Turbo: it is a button, so it looks and points like one
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    Rectangle {
+    // Turbo's joined pill: both parts solid (it is one button), white text, joins round off under the pointer.
+    readonly property color pillColor: Qt.darker(Kirigami.Theme.highlightColor, containsMouse || root.expanded ? 1.12 : 1.4)
+    readonly property real pillHeight: Math.min(height - 6, Kirigami.Units.gridUnit * 2.2)
+
+    Row {
+        id: turboRow
         anchors.centerIn: parent
-        width: parent.width
-        height: parent.height - 4
-        radius: Math.min(14, height / 2)
-        color: Kirigami.Theme.highlightColor
-        opacity: main.pressed || root.expanded ? 0.42 : main.containsMouse ? 0.3 : 0.14
+        spacing: 2
         scale: main.pressed ? 0.95 : 1
-        Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
         Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+
+        Segment {
+            first: true
+            last: !dateText.text
+            hovered: main.containsMouse || root.expanded
+            height: main.pillHeight
+            width: timeText.implicitWidth + height * 0.75
+            color: main.pillColor
+            Text {
+                id: timeText
+                anchors.centerIn: parent
+                text: timeLabel.text
+                color: "white"
+                font { family: "Roboto"; weight: Font.Bold; pixelSize: Math.round(main.pillHeight * 0.48); features: { "tnum": 1 } }
+            }
+        }
+        Segment {
+            last: true
+            visible: dateText.text !== ""
+            hovered: main.containsMouse || root.expanded
+            height: main.pillHeight
+            width: dateText.implicitWidth + height * 0.75
+            color: main.pillColor
+            Text {
+                id: dateText
+                anchors.centerIn: parent
+                // weekday and full date, then the time zone when the clock is showing another one
+                text: [Plasmoid.configuration.showDate ? Qt.formatDate(clock.dateTime, "ddd") + " " + dateLabel.text : "",
+                       timeZoneLabel.text].filter(t => t).join("  ")
+                color: "white"
+                font { family: "Roboto"; weight: Font.DemiBold; pixelSize: Math.round(main.pillHeight * 0.42) }
+            }
+        }
     }
 
     property string timeFormat
@@ -162,7 +195,7 @@ MouseArea {
             PropertyChanges {
                 main.Layout.fillHeight: true
                 main.Layout.fillWidth: false
-                main.Layout.minimumWidth: contentItem.width
+                main.Layout.minimumWidth: turboRow.width + 4
                 main.Layout.maximumWidth: main.Layout.minimumWidth
 
                 contentItem.height: timeLabel.height + (contentItem.Plasmoid.configuration.showDate || timeZoneLabel.visible ? 0.8 * timeLabel.height : 0)
@@ -219,7 +252,7 @@ MouseArea {
             PropertyChanges {
                 main.Layout.fillHeight: true
                 main.Layout.fillWidth: false
-                main.Layout.minimumWidth: contentItem.width
+                main.Layout.minimumWidth: turboRow.width + 4
                 main.Layout.maximumWidth: main.Layout.minimumWidth
 
                 contentItem.height: sizehelper.height
@@ -409,6 +442,7 @@ MouseArea {
     */
     Item {
         id: contentItem
+        visible: false // KDE's labels still do the formatting; the pill above shows them
         anchors.verticalCenter: main.verticalCenter
 
         Grid {

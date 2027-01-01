@@ -274,6 +274,18 @@ PlasmoidItem {
             onTriggered: kickoff.expanded = true
         }
 
+        // same hover shape as the pinned apps beside it: soft square to circle
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height)
+            height: width
+            radius: compactRoot.containsMouse ? width / 2 : 14
+            color: Kirigami.Theme.highlightColor
+            opacity: compactRoot.containsMouse || kickoff.expanded ? 0.34 : 0
+            Behavior on radius { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+
         RowLayout {
             id: iconLabelRow
             anchors.fill: parent
