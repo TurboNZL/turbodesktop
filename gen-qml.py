@@ -58,10 +58,11 @@ def tabbutton(s):
         readonly property int at: control.T.TabBar.index
         readonly property var bar: control.T.TabBar.tabBar
         readonly property int count: bar ? bar.count : 1
-        function lit(i) { const t = bar?.itemAt(i); return !!t && (t.checked || t.hovered) }
+        function lit(i) { const t = bar?.itemAt(i); return !!t && t.hovered }
         readonly property real outer: height / 2
-        property real before: at > 0 && (control.checked || control.hovered || lit(at - 1)) ? height / 2 : 6
-        property real after: at < count - 1 && (control.checked || control.hovered || lit(at + 1)) ? height / 2 : 6
+        // like the clock: small matching corners at rest, rounding only under the pointer; the current tab is shown by fill
+        property real before: at > 0 && (control.hovered || lit(at - 1)) ? height / 2 : 5
+        property real after: at < count - 1 && (control.hovered || lit(at + 1)) ? height / 2 : 5
         Behavior on before { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
         Behavior on after { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
         x: at > 0 ? 1 : 0
@@ -94,5 +95,26 @@ p = os.path.join(DESK, "private", "DefaultListItemBackground.qml")
 s = sub(open(p).read(), "radius: background.hasInset ? Kirigami.Units.cornerRadius : 0", "radius: background.hasInset ? Math.min(height / 2, 20) : 0")
 # a soft pill like Dolphin's sidebar, so a purple icon still shows on the selected row
 s = sub(s, "readonly property color highlightColor: Kirigami.Theme.highlightColor", "readonly property color highlightColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.36)")
+open(p, "w").write(s)
+# two-arrow cursor for as long as one of these sliders is dragged
+p = os.path.join(DESK, "Slider.qml")
+s = open(p).read()
+end = s.rstrip().rfind("}")
+s = s[:end] + """
+    Item {
+        parent: controlRoot.pressed && controlRoot.Window.contentItem ? controlRoot.Window.contentItem : controlRoot
+        anchors.fill: parent
+        visible: controlRoot.pressed
+        z: 100000
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            cursorShape: controlRoot.horizontal ? Qt.SizeHorCursor : Qt.SizeVerCursor
+        }
+    }
+}
+"""
+if "import QtQuick.Window" not in s:
+    s = s.replace("import QtQuick\n", "import QtQuick\nimport QtQuick.Window\n", 1)
 open(p, "w").write(s)
 print("written", OUT)

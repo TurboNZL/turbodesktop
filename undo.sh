@@ -26,3 +26,7 @@ kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize --dele
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto --delete
 qdbus6 org.kde.KWin /KWin reconfigure
 rm -rf "$HOME/.local/share/aurorae/themes/turbo-expressive"
+for k in font menuFont toolBarFont smallestReadableFont; do kwriteconfig6 --file kdeglobals --group General --key $k --delete; done   # KDE's default fonts
+kwriteconfig6 --file kdeglobals --group WM --key activeFont --delete --notify
+kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile --delete
+rm -f "$HOME"/.local/share/konsole/TurboExpressive.*

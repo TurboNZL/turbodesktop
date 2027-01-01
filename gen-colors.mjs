@@ -35,8 +35,10 @@ for (const dir of readdirSync(join(themes, 'themes'))) {
     const t = tokens(buildPalette(spec));
     if (!t.bg) continue;
     const name = 'TurboExpressive' + spec.id.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
+    const lum = rgb(t.accent).split(',').map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const onAccent = 1.05 / (lum + 0.05) >= 3 ? '255,255,255' : rgb(t['accent-fg']);
     const sel = section('Colors:Selection', t.accent, t.accent, t['accent-fg'], t)
-      .replace(/Foreground(Inactive|Active|Link|Visited)=.*/g, `Foreground$1=${rgb(t['accent-fg'])}`);
+      .replace(/Foreground(Normal|Inactive|Active|Link|Visited)=.*/g, `Foreground$1=${onAccent}`);
     writeFileSync(`color-schemes/${name}.colors`, [
       `[General]\nColorScheme=${name}\nName=Turbo Expressive ${spec.label}\n`,
       section('Colors:Window', t.surface, t.raised, t.fg, t),

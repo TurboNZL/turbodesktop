@@ -71,7 +71,12 @@ Item {
         anchors.fill: parent
         visible: track.held
         z: 100000
-        HoverHandler { cursorShape: track.flat ? Qt.SizeHorCursor : Qt.SizeVerCursor }
+        // a MouseArea, not a HoverHandler: no hover events arrive while the button is held
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            cursorShape: track.flat ? Qt.SizeHorCursor : Qt.SizeVerCursor
+        }
     }
 
     // stop dot at the far end

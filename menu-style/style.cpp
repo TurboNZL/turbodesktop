@@ -205,6 +205,15 @@ public:
             }
         }
         if (e == PE_FrameFocusRect && w && w->inherits("QAbstractItemView")) return;
+        // Dolphin's location bar and floating status bar
+        if ((e == PE_FrameLineEdit || e == PE_PanelLineEdit || e == PE_Frame) && w && (w->inherits("KUrlNavigator") || w->inherits("DolphinStatusBar"))) {
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            const QRectF r = QRectF(o->rect).adjusted(1, 1, -1, -1);
+            const double rad = r.height() / 2;
+            p->fillPath(box(r, rad, rad), surface(o->palette, 2));
+            if (o->state & State_HasFocus) p->strokePath(box(r, rad, rad), QPen(o->palette.color(QPalette::Highlight), 2));
+            p->restore(); return;
+        }
         const bool on = o->state & State_Enabled, hot = on && (o->state & State_MouseOver), down = o->state & State_Sunken, checked = o->state & State_On;
         const QColor accent = o->palette.color(QPalette::Highlight);
         if (e == PE_PanelButtonCommand) {
@@ -279,12 +288,6 @@ public:
                 proxy()->drawPrimitive(PE_IndicatorArrowDown, &arrow, p, w);
             }
             return;
-        }
-        if (e == CE_PushButtonLabel) { // Expressive buttons are set heavier than body text
-            p->save();
-            QFont f = p->font(); f.setStyleName(QString()); f.setWeight(QFont::DemiBold); p->setFont(f);
-            QProxyStyle::drawControl(e, o, p, w);
-            p->restore(); return;
         }
         const auto *i = qstyleoption_cast<const QStyleOptionMenuItem *>(o);
         if (e == CE_MenuEmptyArea) return;
@@ -408,6 +411,20 @@ public:
                 proxy()->drawPrimitive(PE_IndicatorArrowDown, &arrow, p, w);
             }
             return;
+        }
+        if (const auto *cb = qstyleoption_cast<const QStyleOptionComboBox *>(o); c == CC_ComboBox && cb && !cb->editable) {
+            p->save(); p->setRenderHint(QPainter::Antialiasing);
+            const bool on = cb->state & State_Enabled, hot = on && (cb->state & State_MouseOver);
+            QColor bg = surface(cb->palette, 3);
+            if (hot) bg = blend(bg, cb->palette.color(QPalette::Highlight), 0.2);
+            const QRectF r = QRectF(cb->rect).adjusted(1, 1, -1, -1);
+            p->setOpacity(on ? 1 : 0.4);
+            p->fillPath(box(r, r.height() / 2, r.height() / 2), bg);
+            if (cb->state & State_HasFocus && cb->state & State_KeyboardFocusChange) p->strokePath(box(r, r.height() / 2, r.height() / 2), QPen(cb->palette.color(QPalette::Highlight), 2));
+            QStyleOption arrow = *cb;
+            arrow.rect = subControlRect(c, cb, SC_ComboBoxArrow, w).adjusted(-4, 0, -4, 0);
+            proxy()->drawPrimitive(PE_IndicatorArrowDown, &arrow, p, w);
+            p->restore(); return;
         }
         if (c == CC_ScrollBar && s) { // a slim pill that fattens under the pointer
             const QRect handle = subControlRect(c, s, SC_ScrollBarSlider, w);
