@@ -339,7 +339,7 @@ PlasmoidItem {
 
         Component {
             id: busyIndicator
-            PlasmaComponents3.BusyIndicator {}
+            MorphSpinner {}
         }
 
         // Save drag data

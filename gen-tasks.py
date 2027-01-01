@@ -46,4 +46,12 @@ sub("Task.qml", """    KSvg.FrameSvgItem {
         id: frame
         opacity: 0
 """)
+# an Expressive loading shape behind the icon while the app starts, instead of KDE's spinner
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks-extra", "MorphSpinner.qml"), out + "/contents/ui/")
+sub("main.qml", "PlasmaComponents3.BusyIndicator {}", "MorphSpinner {}")
+sub("Task.qml", """            height: width
+            active: task.model.IsStartup""", """            height: width
+            z: -1
+            scale: 1.15
+            active: task.model.IsStartup""")
 print("written", out)

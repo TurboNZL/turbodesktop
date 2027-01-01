@@ -609,6 +609,8 @@ PlasmaCore.ToolTipArea {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height)
             height: width
+            z: -1
+            scale: 1.15
             active: task.model.IsStartup
             sourceComponent: busyIndicator
         }
