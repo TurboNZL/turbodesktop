@@ -67,6 +67,10 @@ for p in plasmoids/*; do kpackagetool6 -t Plasma/Applet -i "$p"; done
 
 Log out and back in. In System Settings, pick the **Turbo Expressive Dark** or **Light** global theme, then another accent under Colours if you like. Add the three widgets to your panel in place of KDE's launcher, task manager and clock.
 
+## The hand cursor
+
+Buttons show a pointing hand. Most desktop apps keep the arrow there and use the hand for links, so you can turn it off with `./hand-cursor.sh off` (and `on` again). Window title bar buttons and system tray icons always keep the arrow.
+
 ## Undo
 
 ```sh

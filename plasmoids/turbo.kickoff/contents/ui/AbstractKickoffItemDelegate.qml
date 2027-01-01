@@ -202,7 +202,7 @@ T.ItemDelegate {
             // to change while delegates are moving under the mouse cursor
             && kickoff.fullRepresentationItem && !kickoff.fullRepresentationItem.contentItem.busy && !kickoff.fullRepresentationItem.blockingHoverFocus
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Qt.PointingHandCursor /*turbo-hand*/
 
         onEntered: {
             // - When the movedWithKeyboard condition is broken, we do not want to

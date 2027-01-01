@@ -25,7 +25,7 @@ MouseArea {
 
     // Turbo: it is a button, so it looks and points like one
     hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
+    cursorShape: Qt.PointingHandCursor /*turbo-hand*/
     // Turbo's joined pill: both parts solid (it is one button), white text, joins round off under the pointer.
     readonly property color pillColor: Qt.darker(Kirigami.Theme.highlightColor, pressed || root.expanded ? 1.0 : containsMouse ? 1.12 : 1.4)
     readonly property real pillHeight: Math.min(height - 6, Kirigami.Units.gridUnit * 2.2)

@@ -1,5 +1,7 @@
 // TurboEngine Expressive right-click menus, on top of Breeze (everything else stays Breeze).
 // Numbers come from turboengine/themes/themes/expressive/style.css (.bt-menu).
+#include <QDir>
+#include <QFile>
 #include <QtWidgets>
 #include <QStylePlugin>
 #include <cmath>
@@ -145,6 +147,12 @@ const QAction *touching(const QMenu *menu, const QAction *a, int step) {
 }
 }
 
+// hand-cursor.sh off leaves this file behind
+static bool handOnButtons() {
+    static const bool on = !QFile::exists(QDir::homePath() + u"/.config/turbodesktop-no-hand"_s);
+    return on;
+}
+
 class TurboStyle : public QProxyStyle {
     Q_OBJECT
     Q_CLASSINFO("X-KDE-CustomElements", "true") // keeps Breeze's own extras (e.g. Dolphin's free-space bar)
@@ -161,7 +169,7 @@ public:
         // cursors: two arrows over a slider, a pointing hand over anything clicked (unless the app chose its own)
         if (auto *s = qobject_cast<QSlider *>(w)) {
             if (!s->testAttribute(Qt::WA_SetCursor)) s->setCursor(s->orientation() == Qt::Horizontal ? Qt::SizeHorCursor : Qt::SizeVerCursor);
-        } else if ((qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QTabBar *>(w)) && !w->testAttribute(Qt::WA_SetCursor)) {
+        } else if (handOnButtons() && (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QTabBar *>(w)) && !w->testAttribute(Qt::WA_SetCursor)) {
             w->setCursor(Qt::PointingHandCursor);
         }
         if (auto *bar = qobject_cast<QProgressBar *>(w); bar && !bar->findChild<QTimer *>(u"turbo-wave"_s, Qt::FindDirectChildrenOnly)) {

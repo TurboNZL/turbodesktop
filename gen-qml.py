@@ -124,7 +124,7 @@ open(p, "w").write(s)
 def hand(p):
     s = open(p).read()
     end = s.rstrip().rfind("}")
-    open(p, "w").write(s[:end] + "\n    HoverHandler { cursorShape: Qt.PointingHandCursor }\n}\n")
+    open(p, "w").write(s[:end] + "\n    HoverHandler { cursorShape: Qt.PointingHandCursor /*turbo-hand*/ }\n}\n")
 CLICKED = ("Button", "ToolButton", "RoundButton", "TabButton", "CheckBox", "RadioButton", "Switch", "ComboBox", "ItemDelegate",
            "CheckDelegate", "RadioDelegate", "SwitchDelegate")
 for base in (OUT, DESK):
